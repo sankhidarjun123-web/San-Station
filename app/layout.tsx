@@ -3,8 +3,11 @@ import "./globals.css";
 import "lenis/dist/lenis.css";
 import AppLayout from "@/layouts/AppLayout";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL
-  ?? (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL}`
+    : "http://localhost:3000");
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -19,9 +22,9 @@ export const metadata: Metadata = {
     images: [
       {
         url: "/images/portfolio-og.png",
-        width: 1254,
-        height: 1254,
-        alt: "Space-themed illustrated portrait",
+        width: 1200,
+        height: 630,
+        alt: "San Station Portfolio Preview",
       },
     ],
     type: "website",
