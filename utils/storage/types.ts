@@ -6,6 +6,9 @@ export interface StoredAsset {
   url: string;
   publicId: string;
   resourceType: UploadApiResponse["resource_type"];
+  duration?: number;
+  bytes?: number;
+  format?: string;
 }
 
 export type DeleteResult =

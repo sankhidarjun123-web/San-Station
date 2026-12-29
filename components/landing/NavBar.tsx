@@ -5,8 +5,7 @@ import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/r
 import Link from "next/link";
 
 const links = [
-  ["Home", "home"], ["About", "about"], ["Projects", "projects"],
-  ["Skills", "skills"], ["Experience", "experience"], ["Contact", "contact"],
+  ["Home", "home"], ["About", "about"], ["Skills", "skills"], ["Projects", "projects"], ["Experience", "experience"], ["Contact", "contact"],
 ];
 
 export default function NavBar() {

@@ -6,7 +6,7 @@ import type { Engine } from "@tsparticles/engine";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import Lenis from "lenis";
-import Footer from "@/components/landing/Footer";
+import ButtonClickSound from "@/components/ui/ButtonClickSound";
 
 const initParticles = async (engine: Engine) => {
   await loadSlim(engine);
@@ -60,8 +60,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     }, [isAdminRoute]);
 
     return <ParticlesProvider init={initParticles}>
+        <ButtonClickSound />
         {!isAdminRoute && <NavBar />}
         {children}
-        {!isAdminRoute && <Footer />}
     </ParticlesProvider>
 }

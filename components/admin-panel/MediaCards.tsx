@@ -191,8 +191,8 @@ export function InterestsCard({ interests }: { interests: OwnerInfoPanelData["in
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
         {interests.map((item, index) => (
           <div key={`${item.interest}-${index}`} className="flex min-h-[66px] flex-col items-center justify-center gap-1 rounded-xl border border-violet-200/15 bg-white/[.025] text-violet-200">
-            {item.image.file_url
-              ? <img src={item.image.file_url} alt="" className="h-7 w-7 rounded object-cover" />
+            {item.image
+              ? <img src={item.image} alt="" className="h-7 w-7 rounded object-cover" />
               : <span className="font-mono text-base font-semibold">{symbols[index % symbols.length]}</span>}
             <span className="text-[11px] text-slate-200">{item.interest}</span>
           </div>

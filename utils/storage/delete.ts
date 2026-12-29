@@ -16,7 +16,9 @@ async function remove(publicId: string, category: StorageCategory): Promise<Dele
   }
 
   try {
-    const resourceTypes = category === "attachment"
+    const resourceTypes = category === "music"
+      ? ["video"] as const
+      : category === "attachment"
       ? ["image", "video", "raw"] as const
       : category === "resume"
         ? ["raw"] as const
@@ -48,3 +50,4 @@ export const deleteSkillImage = (publicId: string) => remove(publicId, "skillIma
 export const deletePostImage = (publicId: string) => remove(publicId, "postImage");
 export const deleteAttachment = (publicId: string) => remove(publicId, "attachment");
 export const deleteResume = (publicId: string) => remove(publicId, "resume");
+export const deleteMusic = (publicId: string) => remove(publicId, "music");

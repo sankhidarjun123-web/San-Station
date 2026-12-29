@@ -1,15 +1,16 @@
 "use client";
 
 import ExperiencesCard from "../../components/admin-panel/ExperiencesCard";
-import { InterestsCard, ProfileImagesCard, ResumeCard } from "../../components/admin-panel/MediaCards";
+import { ProfileImagesCard, ResumeCard } from "../../components/admin-panel/MediaCards";
 import OwnerProfileCard from "../../components/admin-panel/OwnerProfileCard";
 import PanelHeader from "../../components/admin-panel/PanelHeader";
 import ProjectsCard from "../../components/admin-panel/ProjectsCard";
+import MusicCard from "../../components/admin-panel/MusicCard";
 import SkillsCard from "../../components/admin-panel/SkillsCard";
 import StatCards from "../../components/admin-panel/StatCards";
-import type { ExperiencePanelData, OwnerInfoPanelData, ProjectPanelData, SkillPanelData } from "./types";
+import type { ExperiencePanelData, MusicPanelData, OwnerInfoPanelData, ProjectPanelData, SkillPanelData } from "./types";
 
-export default function AdminPanel({ ownerInfo, projects, skills, experiences }: { ownerInfo: OwnerInfoPanelData | null; projects: ProjectPanelData[]; skills: SkillPanelData[]; experiences: ExperiencePanelData[] }) {
+export default function AdminPanel({ ownerInfo, projects, skills, experiences, music }: { ownerInfo: OwnerInfoPanelData | null; projects: ProjectPanelData[]; skills: SkillPanelData[]; experiences: ExperiencePanelData[]; music: MusicPanelData[] }) {
   return (
     <main className="mx-auto w-full max-w-[1600px] px-4 pb-12 pt-8 sm:px-7 lg:px-10">
       <PanelHeader />
@@ -18,11 +19,11 @@ export default function AdminPanel({ ownerInfo, projects, skills, experiences }:
         <div className="grid gap-4">
           <OwnerProfileCard ownerInfo={ownerInfo} />
           <ProfileImagesCard images={ownerInfo?.profile_images ?? []} />
-          <InterestsCard interests={ownerInfo?.interests ?? []} />
           <ResumeCard resume={ownerInfo?.resume} />
         </div>
         <div className="grid gap-4">
           <ProjectsCard projects={projects} />
+          <MusicCard music={music} />
           <SkillsCard skills={skills} />
           <ExperiencesCard experiences={experiences} />
         </div>

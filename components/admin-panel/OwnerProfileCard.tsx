@@ -40,6 +40,16 @@ export default function OwnerProfileCard({ ownerInfo }: { ownerInfo: OwnerInfoPa
       }>
       <dl className="divide-y divide-violet-200/10 pl-0 sm:pl-10">
         {availableDetails.map(([label, value]) => <div key={label} className="grid grid-cols-[minmax(90px,.8fr)_minmax(0,1.5fr)] gap-3 py-2 text-xs sm:text-sm"><dt className="text-slate-400">{label}</dt><dd className="break-words font-medium text-slate-100">{value}</dd></div>)}
+        <div className="grid grid-cols-[minmax(90px,.8fr)_minmax(0,1.5fr)] gap-3 py-2 text-xs sm:text-sm">
+          <dt className="text-slate-400">Interests</dt>
+          <dd className="flex flex-wrap gap-2">
+            {ownerInfo.interests.length === 0 ? <span className="text-slate-400">None added</span> : ownerInfo.interests.map((item, index) => (
+              <span key={`${item.interest}-${index}`} className="inline-flex items-center gap-1.5 rounded-lg border border-violet-200/15 bg-white/[.025] px-2 py-1 text-slate-100">
+                {item.image && <img src={item.image} alt="" className="h-4 w-4 object-contain" />}{item.interest}
+              </span>
+            ))}
+          </dd>
+        </div>
       </dl>
       </SectionCard>
       <Popup open={isEditing} title="Edit Owner Information" onClose={() => setIsEditing(false)}>

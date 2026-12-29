@@ -3,9 +3,36 @@ import "./globals.css";
 import "lenis/dist/lenis.css";
 import AppLayout from "@/layouts/AppLayout";
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL
+  ?? (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
+
 export const metadata: Metadata = {
-  title: "San Station",
-  description: "Portfolio: Arjun Sankhi",
+  metadataBase: new URL(siteUrl),
+  title: "San Station | Portfolio",
+  description: "Software Engineer | Full Stack Developer",
+
+  openGraph: {
+    title: "San Station | Portfolio",
+    description: "Explore my projects, skills and experience.",
+    url: "/",
+    siteName: "San Station",
+    images: [
+      {
+        url: "/images/portfolio-og.png",
+        width: 1254,
+        height: 1254,
+        alt: "Space-themed illustrated portrait",
+      },
+    ],
+    type: "website",
+  },
+
+  twitter: {
+    card: "summary_large_image",
+    title: "San Station | Portfolio",
+    description: "Explore my projects, skills and experience.",
+    images: ["/images/portfolio-og.png"],
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -24,6 +24,7 @@ interface FormValues {
   email: string;
   contact_no: string;
   leetcode_url: string;
+  interests: Array<{ interest: string; image: string }>;
 }
 
 function dateInputValue(value: string | null): string {
@@ -55,6 +56,7 @@ export default function OwnerInfoForm({ ownerInfo, onSaved }: OwnerInfoFormProps
     email: ownerInfo.email,
     contact_no: ownerInfo.contact_no,
     leetcode_url: ownerInfo.leetcode_url,
+    interests: ownerInfo.interests.map(({ interest, image }) => ({ interest, image })),
   });
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -91,6 +93,7 @@ export default function OwnerInfoForm({ ownerInfo, onSaved }: OwnerInfoFormProps
           email: values.email,
           contact_no: values.contact_no,
           leetcode_url: values.leetcode_url,
+          interests: values.interests,
         }),
       });
 
@@ -162,6 +165,25 @@ export default function OwnerInfoForm({ ownerInfo, onSaved }: OwnerInfoFormProps
           <input className={inputClassName} type="url" required value={values.leetcode_url} onChange={(event) => update("leetcode_url", event.target.value)} />
         </label>
       </div>
+
+      <fieldset className="space-y-3 border-t border-violet-200/10 pt-4">
+        <div className="flex items-center justify-between gap-3">
+          <legend className="text-sm font-semibold text-slate-100">Interests</legend>
+          <button type="button" onClick={() => update("interests", [...values.interests, { interest: "", image: "" }])} className="cursor-pointer rounded-lg border border-violet-300/25 px-3 py-1.5 text-xs font-medium text-violet-100 hover:bg-violet-400/10">Add interest</button>
+        </div>
+        {values.interests.length === 0 && <p className="text-xs text-slate-400">No interests added.</p>}
+        {values.interests.map((item, index) => (
+          <div key={index} className="grid gap-3 rounded-xl border border-violet-200/10 bg-white/[.02] p-3 sm:grid-cols-[1fr_1.4fr_auto] sm:items-end">
+            <label className={labelClassName}>Interest
+              <input className={inputClassName} required value={item.interest} onChange={(event) => update("interests", values.interests.map((current, itemIndex) => itemIndex === index ? { ...current, interest: event.target.value } : current))} />
+            </label>
+            <label className={labelClassName}>Image URL
+              <input className={inputClassName} type="url" required value={item.image} onChange={(event) => update("interests", values.interests.map((current, itemIndex) => itemIndex === index ? { ...current, image: event.target.value } : current))} />
+            </label>
+            <button type="button" aria-label={`Remove ${item.interest || "interest"}`} onClick={() => update("interests", values.interests.filter((_, itemIndex) => itemIndex !== index))} className="cursor-pointer rounded-lg border border-rose-300/20 px-3 py-2.5 text-xs text-rose-200 hover:bg-rose-500/10">Remove</button>
+          </div>
+        ))}
+      </fieldset>
 
       {error && <p role="alert" className="rounded-xl border border-rose-400/25 bg-rose-400/10 px-3 py-2.5 text-sm text-rose-200">{error}</p>}
 

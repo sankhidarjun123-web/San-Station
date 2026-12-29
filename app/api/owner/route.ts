@@ -34,7 +34,14 @@ export async function PATCH(request: NextRequest) {
 
     const updates: Record<string, unknown> = {};
     for (const key of editableFields) {
-      if (Object.hasOwn(body, key)) updates[key] = body[key];
+      if (!Object.hasOwn(body, key)) continue;
+      if (key === "interests") {
+        const interests = body.interests;
+        if (!Array.isArray(interests) || interests.some((item) => !isRecord(item) || typeof item.interest !== "string" || typeof item.image !== "string")) {
+          return NextResponse.json({ success: false, message: "interests must be an array of objects with string interest and image fields" }, { status: 400 });
+        }
+      }
+      updates[key] = body[key];
     }
 
     if (Object.hasOwn(body, "university")) {

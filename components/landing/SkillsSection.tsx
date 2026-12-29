@@ -1,8 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion, useAnimationControls, useInView, useReducedMotion } from "motion/react";
 import BrightStarField from "@/components/ui/BrightStarField";
+import type { PortfolioSkill } from "@/features/portfolioTypes";
+
+type MeteorTechnology = { name: string; color: string; image: string };
 
 export type TechId =
     | "node" | "express" | "react" | "react-native" | "redis" | "mongodb"
@@ -13,7 +16,7 @@ export type TechId =
 export type Technology = { id: TechId; name: string; color: string };
 type Meteor = {
     id: number;
-    technology: Technology;
+    technology: MeteorTechnology;
     startX: number;
     startY: number;
     targetX: number;
@@ -54,7 +57,7 @@ export const technologies: Technology[] = [
 const randomBetween = (min: number, max: number) => min + Math.random() * (max - min);
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-function shuffleTechnologies() {
+function shuffleTechnologies(technologies: MeteorTechnology[]) {
     const deck = [...technologies];
     for (let i = deck.length - 1; i > 0; i -= 1) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -63,7 +66,7 @@ function shuffleTechnologies() {
     return deck;
 }
 
-function createMeteor(technology: Technology, width: number, height: number, small: boolean, id: number): Meteor {
+function createMeteor(technology: MeteorTechnology, width: number, height: number, small: boolean, id: number): Meteor {
     const sides = ["top", "right", "bottom", "left"] as const;
     const side = sides[Math.floor(Math.random() * sides.length)];
     const size = randomBetween(small ? 48 : 58, small ? 68 : 88);
@@ -247,25 +250,38 @@ function MeteorFlight({ meteor, reducedMotion, onComplete }: {
                 >
                     <span aria-hidden="true" className="absolute inset-[8%] border border-white/10" style={{ clipPath: "polygon(22% 3%, 73% 0%, 98% 25%, 90% 72%, 64% 98%, 18% 89%, 0% 48%)" }} />
                     <span aria-hidden="true" className="absolute left-[18%] top-[18%] h-1 w-4 rotate-[-28deg] rounded-full bg-white/55 blur-[1px]" />
-                    <TechLogo id={meteor.technology.id} color={meteor.technology.color} />
+                    <img src={meteor.technology.image} alt={meteor.technology.name} className="relative z-[1] h-[58%] w-[58%] object-contain drop-shadow-[0_0_8px_rgba(255,255,255,.45)]" />
                 </div>
             </motion.div>
         </motion.div>
     );
 }
-export default function SkillsSection() {
+export default function SkillsSection({ skills }: { skills: PortfolioSkill[] }) {
     const sectionRef = useRef<HTMLElement>(null);
     const isInView = useInView(sectionRef, { margin: "100px 0px", once: false });
     const reducedMotion = Boolean(useReducedMotion());
+    const availableTechnologies = useMemo(() => {
+        const colors = ["#61dafb", "#8b5cf6", "#39a95a", "#82b9ee", "#f06252", "#ffd34f"];
+        return skills.filter((skill) => skill.name && skill.image).map((skill, index) => ({
+            name: skill.name,
+            image: skill.image,
+            color: colors[index % colors.length],
+        }));
+    }, [skills]);
     const [meteors, setMeteors] = useState<Meteor[]>([]);
     const nextId = useRef(0);
-    const deck = useRef<Technology[]>([]);
+    const deck = useRef<MeteorTechnology[]>([]);
 
     const removeMeteor = useCallback((id: number) => {
         setMeteors((current) => current.filter((meteor) => meteor.id !== id));
     }, []);
 
     useEffect(() => {
+        if (availableTechnologies.length === 0) {
+            deck.current = [];
+            setMeteors([]);
+            return;
+        }
         if (!isInView) return;
         let timeout = 0;
         let cancelled = false;
@@ -279,7 +295,7 @@ export default function SkillsSection() {
                     return;
                 }
 
-                if (deck.current.length === 0) deck.current = shuffleTechnologies();
+                if (deck.current.length === 0) deck.current = shuffleTechnologies(availableTechnologies);
                 const technology = deck.current.pop();
                 if (!technology) return;
 
@@ -296,13 +312,13 @@ export default function SkillsSection() {
             cancelled = true;
             window.clearTimeout(timeout);
         };
-    }, [isInView, reducedMotion]);
+    }, [availableTechnologies, isInView, reducedMotion]);
 
     return (
         <section
             id="skills"
             ref={sectionRef}
-            aria-label="Technology meteor field"
+            aria-label={availableTechnologies.length ? "Technology meteor field" : "No skills added"}
             className="relative left-1/2 isolate min-h-[clamp(480px,72svh,900px)] w-[110vw] max-w-none -translate-x-1/2 scroll-mt-24 overflow-hidden border-t border-[#58a0d0]/10 bg-[#080d15]"
         >
             <BrightStarField className="pointer-events-none absolute inset-0 z-0 h-full w-full opacity-85" />

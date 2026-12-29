@@ -4,6 +4,7 @@ export const STORAGE_FOLDERS = {
   experienceImage: "my-app/experience-images",
   skillImage: "my-app/skill-images",
   postImage: "my-app/post-images",
+  music: "portfolio/music",
   attachment: "my-app/attachments",
   resume: "my-app/resumes",
 } as const;
@@ -13,6 +14,7 @@ export type StorageCategory = keyof typeof STORAGE_FOLDERS;
 export const STORAGE_LIMITS = {
   image: 10 * 1024 * 1024,
   video: 100 * 1024 * 1024,
+  music: 100 * 1024 * 1024,
   attachment: 25 * 1024 * 1024,
   resume: 25 * 1024 * 1024,
 } as const;
@@ -32,3 +34,17 @@ export const ATTACHMENT_TYPES = [
 ];
 
 export const RESUME_TYPES = ["application/pdf"];
+export const MUSIC_TYPES = [
+  "audio/aac",
+  "audio/flac",
+  "audio/mp4",
+  "audio/m4a",
+  "audio/mpeg",
+  "audio/mp3",
+  "audio/ogg",
+  "audio/opus",
+  "audio/wav",
+  "audio/webm",
+  "audio/x-m4a",
+  "audio/x-wav",
+];

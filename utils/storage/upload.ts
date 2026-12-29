@@ -5,6 +5,7 @@ import cloudinary from "@/lib/cloudinary";
 import {
   ATTACHMENT_TYPES,
   IMAGE_TYPES,
+  MUSIC_TYPES,
   RESUME_TYPES,
   STORAGE_FOLDERS,
   STORAGE_LIMITS,
@@ -28,7 +29,15 @@ function inferMimeType(buffer: Buffer): string {
   if (buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return "image/png";
   if (buffer.toString("ascii", 0, 6).match(/^GIF8[79]a$/)) return "image/gif";
   if (buffer.toString("ascii", 0, 4) === "RIFF" && buffer.toString("ascii", 8, 12) === "WEBP") return "image/webp";
-  if (buffer.toString("ascii", 4, 8) === "ftyp") return "video/mp4";
+  if (buffer.toString("ascii", 0, 4) === "RIFF" && buffer.toString("ascii", 8, 12) === "WAVE") return "audio/wav";
+  if (buffer.toString("ascii", 0, 3) === "ID3" || (buffer[0] === 0xff && (buffer[1] & 0xe0) === 0xe0)) return "audio/mpeg";
+  if (buffer.toString("ascii", 0, 4) === "fLaC") return "audio/flac";
+  if (buffer.toString("ascii", 0, 4) === "OggS") return "audio/ogg";
+  if (buffer.toString("ascii", 4, 8) === "ftyp") {
+    const brand = buffer.toString("ascii", 8, 12);
+    if (["M4A ", "M4B ", "F4A ", "F4B ", "mp4a"].includes(brand)) return "audio/mp4";
+    return "video/mp4";
+  }
   if (buffer.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))) return "video/webm";
   if (buffer.toString("ascii", 0, 5) === "%PDF-") return "application/pdf";
   if (buffer.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04]))) return "application/zip";
@@ -51,25 +60,29 @@ async function upload(
   file: StorageInput,
   category: StorageCategory
 ): Promise<StoredAsset> {
-  const isImageCategory = category !== "attachment" && category !== "resume";
+  const isImageCategory = category !== "attachment" && category !== "resume" && category !== "music";
   const details = fileDetails(file);
   const mimeType = details.mimeType;
 
   const allowedTypes =
-    category === "resume"
-      ? RESUME_TYPES
-      : isImageCategory
-        ? IMAGE_TYPES
-        : ATTACHMENT_TYPES;
+    category === "music"
+      ? MUSIC_TYPES
+      : category === "resume"
+        ? RESUME_TYPES
+        : isImageCategory
+          ? IMAGE_TYPES
+          : ATTACHMENT_TYPES;
 
   const maximumSize =
-    category === "resume"
-      ? STORAGE_LIMITS.resume
-      : isImageCategory
-        ? STORAGE_LIMITS.image
-        : mimeType.startsWith("video/")
-          ? STORAGE_LIMITS.video
-          : STORAGE_LIMITS.attachment;
+    category === "music"
+      ? STORAGE_LIMITS.music
+      : category === "resume"
+        ? STORAGE_LIMITS.resume
+        : isImageCategory
+          ? STORAGE_LIMITS.image
+          : mimeType.startsWith("video/")
+            ? STORAGE_LIMITS.video
+            : STORAGE_LIMITS.attachment;
 
   if (!allowedTypes.includes(mimeType)) {
     throw new Error(
@@ -87,7 +100,7 @@ async function upload(
     );
   }
 
-  const type = resourceType(mimeType);
+  const type = category === "music" ? "video" : resourceType(mimeType);
   const buffer = await toBuffer(file);
 
   return new Promise((resolve, reject) => {
@@ -119,6 +132,9 @@ async function upload(
           url: result.secure_url,
           publicId: result.public_id,
           resourceType: result.resource_type,
+          ...(typeof result.duration === "number" ? { duration: result.duration } : {}),
+          ...(typeof result.bytes === "number" ? { bytes: result.bytes } : {}),
+          ...(typeof result.format === "string" ? { format: result.format } : {}),
         });
       }
     );
@@ -134,3 +150,4 @@ export const uploadSkillImage = (file: StorageInput) => upload(file, "skillImage
 export const uploadPostImage = (file: StorageInput) => upload(file, "postImage");
 export const uploadAttachment = (file: StorageInput) => upload(file, "attachment");
 export const uploadResume = (file: StorageInput) => upload(file, "resume");
+export const uploadMusic = (file: StorageInput) => upload(file, "music");

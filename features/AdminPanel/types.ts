@@ -13,7 +13,7 @@ export interface OwnerInfoPanelData {
     };
   };
   profile_images: Array<{ public_id: string; file_url: string }>;
-  interests: Array<{ interest: string; image: { public_id: string; file_url: string } }>;
+  interests: Array<{ interest: string; image: string }>;
   github_link: string;
   linkedin_link: string;
   email: string;
@@ -51,4 +51,14 @@ export interface ExperiencePanelData {
   image: { public_id: string; file_url: string };
   attached_documents?: { public_id: string; file_url: string };
   technology_learned: Array<{ images: string; tech: string }>;
+}
+
+export interface MusicPanelData {
+  _id: string;
+  title: string;
+  artist: string;
+  audioUrl: string;
+  publicId: string;
+  coverUrl?: string;
+  duration?: number;
 }

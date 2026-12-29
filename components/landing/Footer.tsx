@@ -2,16 +2,10 @@
 
 import { useState, type FormEvent } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
+import type { PortfolioOwner } from '@/features/portfolioTypes';
 
-type FormFeedback = { kind: 'ready' | 'error'; message: string } | null;
+type FormFeedback = { kind: 'success' | 'error'; message: string } | null;
 type SocialName = 'GitHub' | 'LinkedIn' | 'LeetCode' | 'Email';
-
-const socialLinks: { name: SocialName; href: string }[] = [
-  { name: 'GitHub', href: 'https://github.com/your-username' },
-  { name: 'LinkedIn', href: 'https://www.linkedin.com/in/your-username' },
-  { name: 'LeetCode', href: 'https://leetcode.com/your-username' },
-  { name: 'Email', href: 'mailto:hello@example.com' },
-];
 
 const pageLinks = [
   ['Home', 'home'],
@@ -37,12 +31,19 @@ function SocialIcon({ name }: { name: SocialName }) {
   return <svg {...common} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></svg>;
 }
 
-export default function Footer() {
+export default function Footer({ ownerInfo }: { ownerInfo: PortfolioOwner | null }) {
   const reduceMotion = useReducedMotion();
   const [feedback, setFeedback] = useState<FormFeedback>(null);
+  const [sending, setSending] = useState(false);
   const year = new Date().getFullYear();
+  const socialLinks: { name: SocialName; href: string }[] = [
+    ...(ownerInfo?.github_link ? [{ name: 'GitHub' as const, href: ownerInfo.github_link }] : []),
+    ...(ownerInfo?.linkedin_link ? [{ name: 'LinkedIn' as const, href: ownerInfo.linkedin_link }] : []),
+    ...(ownerInfo?.leetcode_url ? [{ name: 'LeetCode' as const, href: ownerInfo.leetcode_url }] : []),
+    ...(ownerInfo?.email ? [{ name: 'Email' as const, href: `mailto:${ownerInfo.email}` }] : []),
+  ];
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
 
@@ -52,11 +53,37 @@ export default function Footer() {
       return;
     }
 
-    const name = new FormData(form).get('name')?.toString().trim();
-    setFeedback({
-      kind: 'ready',
-      message: `Thanks${name ? `, ${name}` : ''}. Your message is ready, but this demo form is not connected to email, so nothing was sent.`,
-    });
+    const formData = new FormData(form);
+    const name = formData.get('name')?.toString().trim() ?? '';
+    setSending(true);
+    setFeedback(null);
+
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name,
+          email: formData.get('email')?.toString().trim(),
+          subject: formData.get('subject')?.toString().trim(),
+          message: formData.get('message')?.toString().trim(),
+        }),
+      });
+      const result: { success?: boolean; message?: string } = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Unable to send your message. Please try again.');
+      }
+
+      form.reset();
+      setFeedback({ kind: 'success', message: `Thanks${name ? `, ${name}` : ''}. Your message has been sent.` });
+    } catch (error) {
+      setFeedback({
+        kind: 'error',
+        message: error instanceof Error ? error.message : 'Unable to send your message. Please try again.',
+      });
+    } finally {
+      setSending(false);
+    }
   }
 
   return (
@@ -68,40 +95,49 @@ export default function Footer() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.15 }}
           transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-          className="grid gap-9 border-b border-border/70 pb-12 sm:pb-14 lg:grid-cols-[.9fr_1.1fr] lg:gap-16 lg:pb-16"
+          className="grid gap-9 border-b border-border/70 pb-12 sm:pb-14 lg:grid-cols-[.75fr_1.25fr] lg:gap-16 lg:pb-16"
         >
-          <div className="max-w-xl">
-            <p className="mb-3 font-mono text-[10px] tracking-[.24em] text-foreground-accent sm:text-xs">05 / CONTACT</p>
-            <h2 id="contact-title" className="font-display text-4xl font-semibold leading-[1.08] tracking-[-.055em] text-foreground sm:text-5xl lg:text-[58px]">Let&apos;s Connect<span className="text-accent">.</span></h2>
-            <p className="mt-4 max-w-[48ch] text-sm leading-7 text-foreground-secondary sm:mt-5 sm:text-base">Have a thoughtful idea, an interesting challenge, or just want to say hello? I&apos;d love to hear from you.</p>
-            <div className="mt-7 flex items-center gap-3 text-sm text-foreground-secondary sm:mt-9">
+          <div className="flex h-full max-w-xl flex-col justify-between gap-8 lg:gap-10">
+            <p className="mb-3 font-mono text-[10px] tracking-[.24em] text-foreground-accent sm:text-xs">CONTACT</p>
+            <h2 id="contact-title" className="font-display text-5xl font-semibold leading-[.96] tracking-[-.06em] text-foreground sm:text-6xl lg:text-[clamp(4.25rem,6vw,6.5rem)]">Let&apos;s<br className="hidden lg:block" /> Connect<span className="text-accent">.</span></h2>
+            <p className="mt-6 max-w-[38ch] text-base leading-8 text-foreground-secondary sm:mt-8 sm:text-lg sm:leading-9">Have a thoughtful idea, an interesting challenge, or just want to say hello? I&apos;d love to hear from you.</p>
+            <div className="mt-8 flex items-center gap-3 text-sm text-foreground-secondary sm:mt-10">
               <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-full border border-primary/25 bg-primary/10 text-foreground-accent"><svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M4 6h16v12H4z" /><path d="m4 7 8 6 8-6" /></svg></span>
-              <a href="mailto:hello@example.com" className="transition hover:text-foreground">hello@example.com</a>
+              {ownerInfo?.email && <a href={`mailto:${ownerInfo.email}`} className="transition hover:text-foreground">{ownerInfo.email}</a>}
             </div>
           </div>
 
-          <form noValidate onSubmit={handleSubmit} className="rounded-[26px] border border-border bg-background/65 p-4 shadow-panel backdrop-blur-sm sm:p-6 lg:p-7">
-            <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
+          <form noValidate onSubmit={handleSubmit} className="rounded-[30px] border border-border bg-background/65 p-5 shadow-panel backdrop-blur-sm sm:p-8 lg:p-10">
+            <div className="mb-7 border-b border-border/70 pb-5">
+              <p className="font-mono text-[10px] tracking-[.2em] text-foreground-accent">SEND A NOTE</p>
+              <h3 className="mt-2 font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Tell me what&apos;s on your mind</h3>
+              <p className="mt-2 text-sm leading-6 text-foreground-secondary">Share a few details and I&apos;ll get back to you.</p>
+            </div>
+            <div className="grid gap-5 sm:grid-cols-2 sm:gap-6">
               <label className="grid gap-2 text-xs font-medium text-foreground-secondary">
                 Name
-                <input name="name" type="text" autoComplete="name" required minLength={2} placeholder="Your name" className="h-12 w-full rounded-xl border border-border bg-surface/80 px-4 text-sm text-foreground outline-none transition placeholder:text-foreground-subtle focus:border-primary focus:ring-2 focus:ring-primary/20" />
+                <input name="name" type="text" autoComplete="name" required minLength={2} maxLength={120} placeholder="Your name" className="h-14 w-full rounded-xl border border-border bg-surface/80 px-4 text-sm text-foreground outline-none transition placeholder:text-foreground-subtle focus:border-primary focus:ring-2 focus:ring-primary/20" />
               </label>
               <label className="grid gap-2 text-xs font-medium text-foreground-secondary">
                 Email
-                <input name="email" type="email" autoComplete="email" required placeholder="you@example.com" className="h-12 w-full rounded-xl border border-border bg-surface/80 px-4 text-sm text-foreground outline-none transition placeholder:text-foreground-subtle focus:border-primary focus:ring-2 focus:ring-primary/20" />
+                <input name="email" type="email" autoComplete="email" required maxLength={254} placeholder="you@example.com" className="h-14 w-full rounded-xl border border-border bg-surface/80 px-4 text-sm text-foreground outline-none transition placeholder:text-foreground-subtle focus:border-primary focus:ring-2 focus:ring-primary/20" />
+              </label>
+              <label className="grid gap-2 text-xs font-medium text-foreground-secondary sm:col-span-2">
+                Subject
+                <input name="subject" type="text" required minLength={2} maxLength={160} placeholder="What would you like to talk about?" className="h-14 w-full rounded-xl border border-border bg-surface/80 px-4 text-sm text-foreground outline-none transition placeholder:text-foreground-subtle focus:border-primary focus:ring-2 focus:ring-primary/20" />
               </label>
               <label className="grid gap-2 text-xs font-medium text-foreground-secondary sm:col-span-2">
                 Message
-                <textarea name="message" required minLength={10} rows={4} placeholder="Tell me a little about what you have in mind..." className="w-full resize-y rounded-xl border border-border bg-surface/80 px-4 py-3 text-sm leading-6 text-foreground outline-none transition placeholder:text-foreground-subtle focus:border-primary focus:ring-2 focus:ring-primary/20" />
+                <textarea name="message" required minLength={10} maxLength={10000} rows={7} placeholder="Tell me a little about what you have in mind..." className="w-full resize-y rounded-xl border border-border bg-surface/80 px-4 py-4 text-sm leading-6 text-foreground outline-none transition placeholder:text-foreground-subtle focus:border-primary focus:ring-2 focus:ring-primary/20" />
               </label>
             </div>
-            <div className="mt-4 flex flex-col items-start gap-3 sm:mt-5 sm:flex-row sm:items-center sm:justify-between">
-              <button type="submit" className="inline-flex min-h-12 items-center gap-3 rounded-xl border border-primary/45 bg-primary px-5 text-sm font-semibold text-foreground-inverted shadow-[0_6px_22px_color-mix(in_srgb,var(--primary)_22%,transparent)] transition duration-300 hover:-translate-y-0.5 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary">
-                Send Message <span aria-hidden="true">-&gt;</span>
+            <div className="mt-6 flex flex-col items-start gap-3 sm:mt-7 sm:flex-row sm:items-center sm:justify-between">
+              <button type="submit" disabled={sending} className="inline-flex min-h-14 items-center gap-3 rounded-xl border border-primary/45 bg-primary px-7 text-sm font-semibold text-foreground-inverted shadow-[0_6px_22px_color-mix(in_srgb,var(--primary)_22%,transparent)] transition duration-300 hover:-translate-y-0.5 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary disabled:cursor-wait disabled:opacity-70">
+                {sending ? 'Sending…' : 'Send Message'} <span aria-hidden="true">-&gt;</span>
               </button>
-              <p className="text-[11px] leading-5 text-foreground-muted">Demo form only. No email is sent.</p>
+              <p className="text-[11px] leading-5 text-foreground-muted">Your message will be sent directly to Arjun.</p>
             </div>
-            {feedback && <p role="status" aria-live="polite" className={`mt-4 rounded-xl border px-3 py-2.5 text-xs leading-5 ${feedback.kind === 'error' ? 'border-danger/30 bg-danger/10 text-danger' : 'border-primary/25 bg-primary/10 text-foreground-secondary'}`}>{feedback.message}</p>}
+            {feedback && <p role={feedback.kind === 'error' ? 'alert' : 'status'} aria-live="polite" className={`mt-4 rounded-xl border px-3 py-2.5 text-xs leading-5 ${feedback.kind === 'error' ? 'border-danger/30 bg-danger/10 text-danger' : 'border-primary/25 bg-primary/10 text-foreground-secondary'}`}>{feedback.message}</p>}
           </form>
         </motion.div>
 

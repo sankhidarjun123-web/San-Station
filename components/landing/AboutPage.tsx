@@ -4,35 +4,14 @@ import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'motion/react';
 import StarField from '@/components/ui/StarField';
-import { technologies } from '@/components/landing/SkillsSection';
-import { projectCount } from '@/components/landing/ProjectSection';
-
-const interests = [
-  { name: 'Gaming', icon: 'game' },
-  { name: 'Movies', icon: 'movie' },
-  { name: 'Reading', icon: 'book' },
-  { name: 'Music', icon: 'music' },
-  { name: 'Coding', icon: 'code' },
-] as const;
-
-const profileImages = [
-  { src: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=1100&q=85', alt: 'Temporary portrait placeholder, image one' },
-  { src: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=1100&q=85', alt: 'Temporary portrait placeholder, image two' },
-  { src: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=1100&q=85', alt: 'Temporary portrait placeholder, image three' },
-];
+import type { PortfolioOwner } from '@/features/portfolioTypes';
 
 const bufferDuration = 1250;
 const autoAdvanceDelay = 6200;
 
-const details = [
-  { title: 'B.Tech – 3rd Year', subtitle: 'Computer Science Engineering', icon: 'education' },
-  { title: 'JECRC University', subtitle: 'University', icon: 'education' },
-  { title: 'Jaipur, Rajasthan', subtitle: 'Currently living', icon: 'pin' },
-  { title: 'Jodhpur, Rajasthan', subtitle: 'Hometown', icon: 'home' },
-  { title: 'Full Stack Developer', subtitle: 'Building · Learning · Shipping', icon: 'rocket' },
-] as const;
+type DetailKind = 'education' | 'pin' | 'home' | 'rocket';
 
-function DetailIcon({ kind }: { kind: (typeof details)[number]['icon'] }) {
+function DetailIcon({ kind }: { kind: DetailKind }) {
   const shared = { viewBox: '0 0 32 32', className: 'h-7 w-7 shrink-0 text-sky-600 dark:text-sky-300', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true as const };
   if (kind === 'education') return <svg {...shared}><path d="m2.5 11 13.5-7 13.5 7L16 18 2.5 11Z" fill="currentColor" stroke="none"/><path d="M8 14v7c4.5 4 11.5 4 16 0v-7M28 12v9"/><circle cx="28" cy="23" r="1.5" fill="currentColor" stroke="none"/></svg>;
   if (kind === 'pin') return <svg {...shared}><path d="M25 13c0 7-9 16-9 16S7 20 7 13a9 9 0 1 1 18 0Z" fill="currentColor" stroke="none"/><circle cx="16" cy="13" r="3" fill="#081629" stroke="none"/></svg>;
@@ -44,15 +23,6 @@ function StatIcon({ kind }: { kind: 'education' | 'code' | 'projects' }) {
   if (kind === 'education') return <svg viewBox="0 0 40 40" className="h-10 w-10 text-sky-600 dark:text-sky-400" fill="currentColor" aria-hidden="true"><path d="m2 13 18-9 18 9-18 9L2 13Zm6 4v10c7 6 17 6 24 0V17l-12 6L8 17Zm26-2v13h3V14l-3 1Z" /></svg>;
   if (kind === 'code') return <svg viewBox="0 0 40 40" className="h-10 w-10 text-sky-700 dark:text-cyan-300" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m14 10-10 10 10 10M26 10l10 10-10 10M23 6l-6 28" /></svg>;
   return <svg viewBox="0 0 40 40" className="h-10 w-10 text-sky-700 dark:text-cyan-300" fill="currentColor" aria-hidden="true"><path d="M20 3 36 12v16l-16 9L4 28V12l16-9Zm0 7L10 16v8l10 6 10-6v-8L20 10Z" /><path d="m20 13 9 5-9 5-9-5 9-5Zm-9 8 9 5 9-5v5l-9 5-9-5v-5Z" /></svg>;
-}
-
-function InterestIcon({ kind }: { kind: (typeof interests)[number]['icon'] }) {
-  const shared = { viewBox: '0 0 24 24', className: 'h-[17px] w-[17px] text-sky-700 dark:text-cyan-300', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true as const };
-  if (kind === 'game') return <svg {...shared}><path d="M7 8h10a5 5 0 0 1 4.8 6.4l-1 3.2a2 2 0 0 1-3.3.9L15 16H9l-2.5 2.5a2 2 0 0 1-3.3-.9l-1-3.2A5 5 0 0 1 7 8Z"/><path d="M7 11v4m-2-2h4m6-1h.01M18 14h.01"/></svg>;
-  if (kind === 'movie') return <svg {...shared}><path d="M3 7h18v14H3zM3 7l3-4 3 4 3-4 3 4 3-4 3 4"/><path d="M3 12h18"/></svg>;
-  if (kind === 'book') return <svg {...shared}><path d="M12 7c-2-2-5-3-9-2v14c4-1 7 0 9 2m0-14c2-2 5-3 9-2v14c-4-1-7 0-9 2m0-14v16"/></svg>;
-  if (kind === 'music') return <svg {...shared}><path d="M9 18V5l12-2v13M9 8l12-2"/><ellipse cx="6" cy="18.5" rx="3" ry="2.5"/><ellipse cx="18" cy="16.5" rx="3" ry="2.5"/></svg>;
-  return <svg {...shared}><path d="m8 5-6 7 6 7m8-14 6 7-6 7m-2-16-4 18"/></svg>;
 }
 
 const systemReadings = [
@@ -89,11 +59,19 @@ function RightDiagnostics({ compact = false }: { compact?: boolean }) {
   );
 }
 
-export default function AboutPage({ standalone = false }: { standalone?: boolean }) {
+export default function AboutPage({ ownerInfo, projectCount, skillCount, standalone = false }: { ownerInfo: PortfolioOwner | null; projectCount: number; skillCount: number; standalone?: boolean }) {
+  const profileImages = ownerInfo?.profile_images ?? [];
+  const details = ownerInfo ? [
+    { title: ownerInfo.university.name, subtitle: `CGPA ${ownerInfo.university.cgpa} · ${new Date(ownerInfo.university.timeline.startDate).getFullYear()} - ${ownerInfo.university.timeline.isCurrent ? 'Present' : ownerInfo.university.timeline.endDate ? new Date(ownerInfo.university.timeline.endDate).getFullYear() : 'Completed'}`, icon: 'education' as const },
+    { title: ownerInfo.location, subtitle: 'Location', icon: 'pin' as const },
+    { title: ownerInfo.position, subtitle: 'Current position', icon: 'rocket' as const },
+    { title: ownerInfo.email, subtitle: 'Email', icon: 'home' as const },
+    { title: ownerInfo.contact_no, subtitle: 'Phone', icon: 'home' as const },
+  ] : [];
   const [flipped, setFlipped] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [imageIndex, setImageIndex] = useState(0);
-  const [pendingImageIndex, setPendingImageIndex] = useState<number | null>(0);
+  const [pendingImageIndex, setPendingImageIndex] = useState<number | null>(profileImages.length ? 0 : null);
   const [bufferProgress, setBufferProgress] = useState(0);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [audioReady, setAudioReady] = useState(false);
@@ -108,13 +86,14 @@ export default function AboutPage({ standalone = false }: { standalone?: boolean
   const monitorInView = useInView(monitorRef, { once: false, margin: '100px 0px' });
   const portraitFlipped = flipped || hovered;
   const buffering = pendingImageIndex !== null;
+  const safeImageIndex = profileImages.length ? imageIndex % profileImages.length : 0;
 
   useEffect(() => {
-    profileImages.forEach(({ src }) => {
+    profileImages.forEach(({ file_url }) => {
       const image = new window.Image();
-      image.src = src;
+      image.src = file_url;
     });
-  }, []);
+  }, [profileImages]);
 
   function getAudioContext() {
     if (!audioContext.current) audioContext.current = new window.AudioContext();
@@ -180,19 +159,20 @@ export default function AboutPage({ standalone = false }: { standalone?: boolean
   }
 
   function requestImage(direction: -1 | 1) {
+    if (profileImages.length < 2) return;
     const fromIndex = pendingImageIndex ?? imageIndex;
     setBufferProgress(0);
     setPendingImageIndex((fromIndex + direction + profileImages.length) % profileImages.length);
   }
 
   useEffect(() => {
-    if (!monitorReady || !monitorInView || buffering) return;
+    if (!monitorReady || !monitorInView || buffering || profileImages.length < 2) return;
     const timeout = window.setTimeout(() => {
       setBufferProgress(0);
       setPendingImageIndex((imageIndex + 1) % profileImages.length);
     }, autoAdvanceDelay);
     return () => window.clearTimeout(timeout);
-  }, [buffering, imageIndex, monitorInView, monitorReady]);
+  }, [buffering, imageIndex, monitorInView, monitorReady, profileImages.length]);
 
   useEffect(() => {
     if (pendingImageIndex === null || !monitorReady || !monitorInView) return;
@@ -253,19 +233,11 @@ export default function AboutPage({ standalone = false }: { standalone?: boolean
   };
 
   return (
-    <section id="about" aria-label="About Arjun" className="relative isolate min-h-screen overflow-hidden bg-[#edf4fb] pb-8 pt-[108px] text-[#172b43] dark:bg-[#020914] dark:text-[#eaf4ff] sm:pt-[120px]">
+    <section id="about" aria-label={`About ${ownerInfo?.full_name ?? 'the portfolio owner'}`} className="relative isolate min-h-screen overflow-hidden bg-[#edf4fb] pb-8 pt-[108px] text-[#172b43] dark:bg-[#020914] dark:text-[#eaf4ff] sm:pt-[120px]">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_17%_22%,rgba(63,104,255,.1),transparent_34%),radial-gradient(ellipse_at_84%_16%,rgba(54,170,255,.1),transparent_32%),radial-gradient(ellipse_at_50%_82%,rgba(23,107,196,.08),transparent_45%)] dark:bg-[radial-gradient(ellipse_at_17%_22%,rgba(63,104,255,.16),transparent_34%),radial-gradient(ellipse_at_84%_16%,rgba(54,170,255,.14),transparent_32%),radial-gradient(ellipse_at_50%_82%,rgba(23,107,196,.12),transparent_45%)]" />
       {monitorInView && <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 opacity-25 dark:opacity-70 [&_canvas]:pointer-events-none"><StarField /></div>}
 
       <div className="relative z-[1] mx-auto w-full max-w-[1840px] px-3 sm:px-5 lg:px-[3vw]">
-        <div aria-hidden="true" className="relative mx-auto mb-1 h-32 w-[min(74%,1000px)] sm:h-40">
-          <div className="absolute inset-x-[13%] top-0 h-[75%] bg-gradient-to-b from-cyan-400/20 via-sky-400/10 to-transparent [clip-path:polygon(38%_0,62%_0,100%_100%,0_100%)] dark:from-cyan-300/25 dark:via-sky-400/12" />
-          {monitorInView && !reduceMotion && [0, 1, 2, 3].map((particle) => <motion.i key={particle} className="absolute left-1/2 top-[62%] h-1 w-1 rounded-full bg-cyan-400 shadow-[0_0_7px_2px_rgba(54,207,255,.65)]" style={{ marginLeft: `${(particle - 1.5) * 38}px` }} animate={{ y: [12, -48], opacity: [0, 0.75, 0] }} transition={{ duration: 1.7, delay: particle * 0.43, repeat: Infinity, repeatDelay: 1.8, ease: 'easeOut' }} />)}
-          {monitorInView && !reduceMotion && <motion.div className="absolute left-1/2 top-[38%] h-20 w-[72%] -translate-x-1/2 rounded-[50%] border border-cyan-500/55 shadow-[0_0_24px_rgba(42,180,255,.28)] dark:border-cyan-300/65 dark:shadow-[0_0_30px_rgba(42,180,255,.45)]" animate={{ scaleX: [0.96, 1.04, 0.96], opacity: [0.45, 0.9, 0.45] }} transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }} />}
-          <div className="absolute left-1/2 top-[52%] h-14 w-[82%] -translate-x-1/2 rounded-[50%] border-2 border-sky-500/55 bg-[radial-gradient(ellipse,rgba(46,178,255,.2),rgba(4,20,38,.12)_58%,transparent_70%)] shadow-[0_0_20px_rgba(44,175,255,.3)] dark:border-cyan-300/70 dark:bg-[radial-gradient(ellipse,rgba(46,178,255,.28),rgba(4,20,38,.2)_58%,transparent_70%)] dark:shadow-[0_0_24px_rgba(44,175,255,.5)]" />
-          <div className="absolute bottom-2 left-1/2 h-7 w-[92%] -translate-x-1/2 border border-sky-600/60 bg-gradient-to-b from-[#174c76] to-[#071629] shadow-[0_8px_22px_rgba(4,18,36,.28)] [clip-path:polygon(8%_0,92%_0,100%_100%,0_100%)] dark:border-cyan-300/55 dark:from-[#0b3453] dark:to-[#030b16]" />
-          <div className="absolute bottom-3 left-1/2 h-1 w-[58%] -translate-x-1/2 bg-cyan-400 shadow-[0_0_12px_4px_rgba(54,207,255,.65)]" />
-        </div>
         <motion.section
           {...monitorEnter}
           ref={monitorRef}
@@ -307,9 +279,10 @@ export default function AboutPage({ standalone = false }: { standalone?: boolean
                         <div className="absolute inset-0 overflow-hidden rounded-[22px] border border-white/55 bg-[#101b3b] [backface-visibility:hidden]">
                           <div className={`absolute inset-0 transition-[filter,opacity] duration-300 ${buffering ? 'brightness-[.38] saturate-50' : ''}`}>
                             <AnimatePresence mode="wait">
-                              <motion.div key={profileImages[imageIndex].src} initial={reduceMotion ? false : { opacity: 0, scale: 1.035, filter: 'brightness(1.5) saturate(1.4)' }} animate={{ opacity: 1, scale: 1, filter: 'brightness(1) saturate(1)' }} exit={{ opacity: 0, filter: 'brightness(.5)' }} transition={{ duration: reduceMotion ? 0 : 0.48, ease: 'easeOut' }} className="absolute inset-0">
-                                <Image src={profileImages[imageIndex].src} alt={profileImages[imageIndex].alt} fill sizes="(max-width: 1024px) 90vw, 30vw" unoptimized className="object-cover object-center" />
-                              </motion.div>
+                              {profileImages.length > 0 && <motion.div key={profileImages[safeImageIndex].file_url} initial={reduceMotion ? false : { opacity: 0, scale: 1.035, filter: 'brightness(1.5) saturate(1.4)' }} animate={{ opacity: 1, scale: 1, filter: 'brightness(1) saturate(1)' }} exit={{ opacity: 0, filter: 'brightness(.5)' }} transition={{ duration: reduceMotion ? 0 : 0.48, ease: 'easeOut' }} className="absolute inset-0">
+                                <Image src={profileImages[safeImageIndex].file_url} alt={`${ownerInfo?.full_name ?? 'Profile'} portrait ${safeImageIndex + 1}`} fill sizes="(max-width: 1024px) 90vw, 30vw" unoptimized className="object-cover object-center" />
+                              </motion.div>}
+                              {profileImages.length === 0 && <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(ellipse_at_50%_35%,rgba(57,190,255,.25),transparent_60%)] font-mono text-[10px] tracking-[.16em] text-cyan-100/70">NO PROFILE IMAGES</div>}
                             </AnimatePresence>
                           </div>
                           <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,13,35,.02),rgba(6,13,35,.08)_48%,rgba(5,9,24,.68)),radial-gradient(ellipse_at_55%_4%,rgba(57,190,255,.28),transparent_58%)]" />
@@ -328,9 +301,9 @@ export default function AboutPage({ standalone = false }: { standalone?: boolean
                         </div>
                       </motion.div>
                     </button>
-                    {monitorReady && !portraitFlipped && <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1 rounded-full border border-cyan-100/60 bg-[#03101e]/80 px-1.5 py-1 backdrop-blur-sm">
+                    {monitorReady && profileImages.length > 1 && !portraitFlipped && <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1 rounded-full border border-cyan-100/60 bg-[#03101e]/80 px-1.5 py-1 backdrop-blur-sm">
                       <button type="button" aria-label="Show previous portrait" onClick={() => requestImage(-1)} className="grid h-7 w-7 place-items-center rounded-full text-lg leading-none text-white transition hover:bg-cyan-100/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-200">‹</button>
-                      <span aria-live="polite" className="min-w-8 text-center font-mono text-[8px] text-white/90">{String(imageIndex + 1).padStart(2, '0')}/{String(profileImages.length).padStart(2, '0')}</span>
+                      <span aria-live="polite" className="min-w-8 text-center font-mono text-[8px] text-white/90">{String(safeImageIndex + 1).padStart(2, '0')}/{String(profileImages.length).padStart(2, '0')}</span>
                       <button type="button" aria-label="Show next portrait" onClick={() => requestImage(1)} className="grid h-7 w-7 place-items-center rounded-full text-lg leading-none text-white transition hover:bg-cyan-100/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-200">›</button>
                     </div>}
                     {buffering && monitorReady && !portraitFlipped && <div role="status" aria-live="polite" className="absolute inset-0 z-10 grid place-items-center overflow-hidden rounded-[22px] bg-[#020713]/68 px-4 text-center text-cyan-100 backdrop-blur-[2px]">
@@ -352,32 +325,33 @@ export default function AboutPage({ standalone = false }: { standalone?: boolean
 
                 <motion.section {...reveal(0.25)} aria-labelledby="about-profile-title" className="min-w-0 rounded-[15px] border border-sky-500/45 bg-white/70 p-4 shadow-[inset_0_0_25px_rgba(56,165,225,.05)] dark:border-cyan-300/35 dark:bg-[#06182b]/65 sm:p-5 lg:p-6">
                   <div>
-                      <AboutHeading id="about-profile-title" className="mb-3 font-display text-[clamp(26px,2.7vw,40px)] font-semibold tracking-[-.04em] text-sky-900 dark:text-cyan-100">HELLO, I&apos;M <span className="text-sky-600 dark:text-sky-300">ARJUN</span> <span aria-hidden="true">👋</span></AboutHeading>
+                      <AboutHeading id="about-profile-title" className="mb-3 font-display text-[clamp(26px,2.7vw,40px)] font-semibold tracking-[-.04em] text-sky-900 dark:text-cyan-100">HELLO, I&apos;M <span className="text-sky-600 dark:text-sky-300">{ownerInfo?.full_name ?? 'the portfolio owner'}</span></AboutHeading>
                     </div>
                     <div className="mt-4 grid content-start gap-3 border-t border-sky-600/20 pt-4 dark:border-cyan-200/25 sm:grid-cols-2">
                       {details.map((item) => <div key={item.title} className="flex items-center gap-3"><DetailIcon kind={item.icon} /><div className="min-w-0"><p className="text-[12px] font-semibold text-[#173d5c] dark:text-cyan-50 sm:text-[13px]">{item.title}</p><p className="mt-0.5 text-[10px] leading-4 text-[#52677f] dark:text-sky-100/70 sm:text-[11px]">{item.subtitle}</p></div></div>)}
                     </div>
+                    {ownerInfo && <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-sky-600/20 pt-3 text-[11px] dark:border-cyan-200/25">
+                      <a href={ownerInfo.github_link} target="_blank" rel="noreferrer" className="text-sky-700 underline decoration-sky-500/35 underline-offset-4 dark:text-cyan-200">GitHub</a>
+                      <a href={ownerInfo.linkedin_link} target="_blank" rel="noreferrer" className="text-sky-700 underline decoration-sky-500/35 underline-offset-4 dark:text-cyan-200">LinkedIn</a>
+                      <a href={ownerInfo.leetcode_url} target="_blank" rel="noreferrer" className="text-sky-700 underline decoration-sky-500/35 underline-offset-4 dark:text-cyan-200">LeetCode</a>
+                      <a href={`mailto:${ownerInfo.email}`} className="text-sky-700 underline decoration-sky-500/35 underline-offset-4 dark:text-cyan-200">Email</a>
+                    </div>}
                 </motion.section>
               </div>
 
               <motion.section {...reveal(0.32)} aria-labelledby="about-expanded-title" className="mt-5 min-w-0 rounded-[15px] border border-sky-500/45 bg-white/70 p-4 shadow-[inset_0_0_25px_rgba(56,165,225,.05)] dark:border-cyan-300/35 dark:bg-[#06182b]/65 sm:p-5 lg:p-6">
                 <AboutHeading id="about-expanded-title" className="mb-3 font-display text-[clamp(26px,2.7vw,40px)] font-semibold tracking-[-.04em] text-sky-900 dark:text-cyan-100">A LITTLE MORE <span className="text-sky-600 dark:text-sky-300">ABOUT ME</span></AboutHeading>
-                <div className="grid gap-x-8 gap-y-3 text-[13px] leading-[1.65] text-[#354f67] dark:text-[#c9e2f4] sm:text-sm lg:grid-cols-2">
-                  <p>I enjoy working across the full stack and seeing how each layer contributes to the finished product. On the frontend, I care about clear interfaces, thoughtful details and responsive behavior. On the backend, I like shaping APIs, data flows and services so an application feels dependable as it grows.</p>
-                  <p>Turning an early idea into something people can use is one of my favorite parts of development. I like breaking a larger problem into smaller pieces, exploring a few possible approaches and steadily connecting them into a useful product.</p>
-                  <p>My curiosity goes beyond writing code that works. I want to understand why it works, what tradeoffs a design makes and how a system behaves when its needs change. That curiosity draws me toward backend architecture, databases, real-time systems, cloud technologies and DevOps.</p>
-                  <p>I&apos;m also exploring areas like AI and system design while continuing to strengthen the fundamentals I use every day. I learn by building, reading, testing assumptions and revisiting solutions when I find a clearer way to solve a problem.</p>
-                  <p>Whether I&apos;m working on a web experience, a mobile application or the services behind it, I aim to keep the result useful, maintainable and easy to understand. I value clean implementation, practical design choices and steady improvement over unnecessary complexity.</p>
-                  <p>My goal is to grow into a well-rounded software engineer who can understand a problem from end to end, make sound technical decisions and build meaningful products that solve real-world needs.</p>
+                <div className="text-[13px] leading-[1.65] text-[#354f67] dark:text-[#c9e2f4] sm:text-sm">
+                  <p className="whitespace-pre-wrap">{ownerInfo?.description || 'Profile information is not available yet.'}</p>
                 </div>
               </motion.section>
 
               <div className="mt-4 grid gap-3 2xl:grid-cols-[minmax(0,.95fr)_minmax(0,1.05fr)]">
                 <motion.section {...reveal(0.34)} aria-label="Quick stats" className="grid grid-cols-3 gap-2 sm:gap-3">
                   {[
-                    { label: 'CGPA', value: '8.9', icon: 'education' as const },
-                    { label: 'SKILLS', value: `${technologies.length}+`, icon: 'code' as const },
-                    { label: 'PROJECTS', value: `${projectCount}+`, icon: 'projects' as const },
+                    { label: 'CGPA', value: ownerInfo?.university.cgpa || '—', icon: 'education' as const },
+                    { label: 'SKILLS', value: String(skillCount), icon: 'code' as const },
+                    { label: 'PROJECTS', value: String(projectCount), icon: 'projects' as const },
                   ].map((stat) => <div key={stat.label} className="flex min-h-[78px] flex-col items-center justify-center gap-1 rounded-[10px] border border-sky-500/50 bg-white/60 px-1.5 py-2 shadow-[0_0_12px_rgba(45,151,255,.08)] dark:border-cyan-300/50 dark:bg-[#062039]/65 dark:shadow-[0_0_14px_rgba(45,151,255,.13)] sm:min-h-[88px] sm:flex-row sm:gap-2 sm:px-3">
                     <StatIcon kind={stat.icon} /><div className="text-center sm:text-left"><p className="font-mono text-[8px] tracking-[.12em] text-sky-700 dark:text-cyan-200 sm:text-[9px]">{stat.label}</p><p className="font-display text-xl font-semibold leading-none text-[#173d5c] dark:text-cyan-100 sm:mt-1 sm:text-2xl">{stat.value}</p></div>
                   </div>)}
@@ -386,7 +360,7 @@ export default function AboutPage({ standalone = false }: { standalone?: boolean
                 <motion.section {...reveal(0.42)} aria-labelledby="interests-title" className="rounded-[10px] border border-sky-500/40 bg-white/55 p-3 dark:border-cyan-300/40 dark:bg-[#061a2e]/60 sm:p-4">
                   <h2 id="interests-title" className="mb-3 flex items-center gap-2 font-mono text-[10px] font-semibold tracking-[.12em] text-sky-800 dark:text-cyan-200"><span aria-hidden="true" className="text-cyan-600 dark:text-cyan-300">{'//'}</span> INTERESTS</h2>
                   <ul className="flex list-none flex-wrap gap-2 p-0">
-                    {interests.map((interest) => <li key={interest.name} className="inline-flex items-center gap-1.5 rounded-full border border-sky-600/40 bg-sky-100/55 px-2.5 py-1.5 text-[10px] text-[#244965] dark:border-cyan-200/40 dark:bg-cyan-100/[.04] dark:text-cyan-50 sm:text-[11px]"><InterestIcon kind={interest.icon} />{interest.name}</li>)}
+                    {(ownerInfo?.interests ?? []).map((interest, index) => <li key={`${interest.interest}-${index}`} className="inline-flex items-center gap-1.5 rounded-full border border-sky-600/40 bg-sky-100/55 px-2.5 py-1.5 text-[10px] text-[#244965] dark:border-cyan-200/40 dark:bg-cyan-100/[.04] dark:text-cyan-50 sm:text-[11px]">{interest.image && <img src={interest.image} alt="" className="h-[17px] w-[17px] object-contain" />}{interest.interest}</li>)}
                   </ul>
                 </motion.section>
               </div>

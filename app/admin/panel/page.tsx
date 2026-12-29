@@ -5,6 +5,7 @@ import OwnerInfoModel from "@/models/OwnerInfo";
 import ProjectModel from "@/models/Project";
 import SkillModel from "@/models/Skill";
 import ExperienceModel from "@/models/Experience";
+import MusicModel from "@/models/Music";
 import { redirect } from "next/navigation";
 
 export default async function AdminPanelPage() {
@@ -19,6 +20,7 @@ export default async function AdminPanelPage() {
   const projectDocuments = await ProjectModel.find({}).sort({ createdAt: -1 }).lean();
   const skillDocuments = await SkillModel.find({}).sort({ createdAt: -1 }).lean();
   const experienceDocuments = await ExperienceModel.find({}).sort({ "timeline.startDate": -1 }).lean();
+  const musicDocuments = await MusicModel.find({}).sort({ createdAt: -1 }).lean();
   const skills = skillDocuments.map((skill) => ({
     _id: skill._id.toString(),
     image: skill.image,
@@ -57,6 +59,15 @@ export default async function AdminPanelPage() {
     github_url: project.github_url,
     live_url: project.live_url ?? "",
   }));
+  const music = musicDocuments.map((item) => ({
+    _id: item._id.toString(),
+    title: item.title,
+    artist: item.artist ?? "Unknown Artist",
+    audioUrl: item.audioUrl,
+    publicId: item.publicId,
+    ...(item.coverUrl ? { coverUrl: item.coverUrl } : {}),
+    ...(typeof item.duration === "number" ? { duration: item.duration } : {}),
+  }));
   const ownerInfo = ownerDocument
     ? {
         full_name: ownerDocument.full_name,
@@ -73,10 +84,7 @@ export default async function AdminPanelPage() {
           },
         },
         profile_images: ownerDocument.profile_images.map(({ public_id, file_url }) => ({ public_id, file_url })),
-        interests: ownerDocument.interests.map(({ interest, image }) => ({
-          interest,
-          image: { public_id: image.public_id, file_url: image.file_url },
-        })),
+        interests: ownerDocument.interests.map(({ interest, image }) => ({ interest, image })),
         github_link: ownerDocument.github_link,
         linkedin_link: ownerDocument.linkedin_link,
         email: ownerDocument.email,
@@ -88,5 +96,5 @@ export default async function AdminPanelPage() {
       }
     : null;
 
-  return <AdminPanel ownerInfo={ownerInfo} projects={projects} skills={skills} experiences={experiences} />;
+  return <AdminPanel ownerInfo={ownerInfo} projects={projects} skills={skills} experiences={experiences} music={music} />;
 }

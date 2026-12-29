@@ -24,7 +24,7 @@ export interface OwnerFile {
 }
 
 export interface OwnerInterest {
-  image: OwnerFile;
+  image: string;
   interest: string;
 }
 
@@ -64,7 +64,7 @@ const fileSchema = new Schema<OwnerFile>(
 
 const interestSchema = new Schema<OwnerInterest>(
   {
-    image: { type: fileSchema, required: true },
+    image: { type: String, required: true },
     interest: { type: String, required: true },
   },
   { _id: false },
@@ -106,6 +106,17 @@ const ownerInfoSchema = new Schema<OwnerInfo>(
   },
   { timestamps: true },
 );
+
+const cachedOwnerInfoModel = mongoose.models.OwnerInfoModel as Model<OwnerInfo> | undefined;
+const cachedInterestsSchema = cachedOwnerInfoModel?.schema.path("interests") as
+  | (mongoose.Schema.Types.DocumentArray & { schema?: Schema })
+  | undefined;
+
+// Next.js hot reload can keep a compiled Mongoose model around after its schema
+// changes. Drop that stale model when it still expects the former file object.
+if (cachedOwnerInfoModel && cachedInterestsSchema?.schema?.path("image")?.instance !== "String") {
+  mongoose.deleteModel("OwnerInfoModel");
+}
 
 const OwnerInfoModel: Model<OwnerInfo> =
   mongoose.models.OwnerInfoModel ||

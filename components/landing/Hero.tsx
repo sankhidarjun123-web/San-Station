@@ -3,6 +3,8 @@
 
 import { useReducedMotion } from "motion/react";
 import { useRef } from "react";
+import type { PortfolioOwner } from "@/features/portfolioTypes";
+import StarField from "@/components/ui/StarField";
 import {
     motion,
     useScroll,
@@ -65,7 +67,7 @@ function Icon({
     );
 }
 
-export default function Hero() {
+export default function Hero({ ownerInfo }: { ownerInfo: PortfolioOwner | null }) {
     const reduceMotion = useReducedMotion();
 
     const heroRef = useRef<HTMLElement>(null);
@@ -151,6 +153,9 @@ export default function Hero() {
             ref={heroRef}
             className="relative"
         >
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden opacity-25 dark:opacity-70 [&_canvas]:pointer-events-none">
+                <StarField />
+            </div>
             <motion.div
                 style={{
                     scale,
@@ -182,9 +187,9 @@ export default function Hero() {
                         <motion.h1
                             {...reveal(0.32)}
                             id="hero-name"
-                            className="relative z-[2] m-0 pl-[.22em] font-display text-[clamp(42px,10vw,98px)] font-medium leading-none tracking-[.22em] text-[#183b58] [text-shadow:0_0_12px_rgba(174,221,255,.28),0_0_36px_rgba(69,175,242,.2)] dark:text-[#dff2ff] sm:pl-[.34em] sm:text-[clamp(72px,6vw,98px)] sm:tracking-[.34em]"
+                            className="relative z-[2] m-0 max-w-full break-words px-2 font-display text-[clamp(38px,8vw,90px)] font-medium leading-none tracking-[.08em] text-[#183b58] [text-shadow:0_0_12px_rgba(174,221,255,.28),0_0_36px_rgba(69,175,242,.2)] dark:text-[#dff2ff] sm:text-[clamp(52px,6vw,90px)] sm:tracking-[.12em]"
                         >
-                            ARJUN
+                            {ownerInfo?.full_name || "Welcome"}
                         </motion.h1>
 
                         <span
@@ -209,7 +214,7 @@ export default function Hero() {
                             aria-hidden="true"
                             className="h-[30px] w-px bg-[#183b58] opacity-90 dark:bg-[#dff2ff] sm:h-10"
                         />
-                        Full Stack Developer
+                        {ownerInfo?.position || "Developer"}
                         <span
                             aria-hidden="true"
                             className="h-[30px] w-px bg-[#183b58] opacity-90 dark:bg-[#dff2ff] sm:h-10"
@@ -241,15 +246,16 @@ export default function Hero() {
                             <Icon name="arrow" size={19} />
                         </a>
 
-                        <a
+                        {ownerInfo?.resume && <a
                             className="inline-flex min-h-[53px] min-w-[min(270px,calc(100vw-48px))] items-center justify-center gap-[13px] border border-primary bg-white/75 px-[18px] py-[13px] text-[15px] font-medium text-foreground no-underline transition duration-300 hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-[0_0_21px_rgba(60,178,249,.24)] dark:bg-[linear-gradient(145deg,rgba(8,22,37,.8),rgba(11,25,41,.5))] sm:min-h-[58px] sm:min-w-[280px] sm:text-[17px]"
-                            href="/Arjun-Sankhi-Resume.pdf"
-                            download
+                            href={ownerInfo.resume.file_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
                         >
                             <Icon name="file" />
                             <span>Download Resume</span>
                             <Icon name="download" size={19} />
-                        </a>
+                        </a>}
                     </motion.div>
 
                     {/* Technology stack can go here */}

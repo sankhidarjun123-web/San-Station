@@ -1,6 +1,6 @@
 import type { ReactNode, SVGProps } from "react";
 
-export type IconName = "user" | "layers" | "code" | "briefcase" | "image" | "gamepad" | "file" | "arrow" | "plus" | "edit" | "external" | "moon" | "bell" | "laptop" | "calendar" | "close" | "trash";
+export type IconName = "user" | "layers" | "code" | "briefcase" | "image" | "gamepad" | "file" | "arrow" | "plus" | "edit" | "external" | "moon" | "bell" | "laptop" | "calendar" | "close" | "trash" | "music";
 
 type IconProps = SVGProps<SVGSVGElement> & { name: IconName };
 
@@ -25,6 +25,7 @@ export default function Icon({ name, ...props }: IconProps) {
     calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" /></>,
     close: <path d="m6 6 12 12M18 6 6 18" />,
     trash: <><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" /></>,
+    music: <><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></>,
   };
 
   return <svg viewBox="0 0 24 24" aria-hidden="true" {...common} {...props}>{shapes[name]}</svg>;
