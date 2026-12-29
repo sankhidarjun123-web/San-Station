@@ -9,19 +9,22 @@ const siteUrl =
     ? `https://${process.env.VERCEL_URL}`
     : "http://localhost:3000");
 
+const ogImage = new URL("/images/portfolio-og.png", siteUrl).toString();
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
+
   title: "San Station | Portfolio",
   description: "Software Engineer | Full Stack Developer",
 
   openGraph: {
     title: "San Station | Portfolio",
     description: "Explore my projects, skills and experience.",
-    url: "/",
+    url: siteUrl,
     siteName: "San Station",
     images: [
       {
-        url: "/images/portfolio-og.png",
+        url: ogImage,
         width: 1200,
         height: 630,
         alt: "San Station Portfolio Preview",
@@ -34,7 +37,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "San Station | Portfolio",
     description: "Explore my projects, skills and experience.",
-    images: ["/images/portfolio-og.png"],
+    images: [ogImage],
   },
 };
 
