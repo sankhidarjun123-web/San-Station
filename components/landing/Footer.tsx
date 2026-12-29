@@ -132,8 +132,8 @@ export default function Footer({ ownerInfo }: { ownerInfo: PortfolioOwner | null
               </label>
             </div>
             <div className="mt-6 flex flex-col items-start gap-3 sm:mt-7 sm:flex-row sm:items-center sm:justify-between">
-              <button type="submit" disabled={sending} className="inline-flex min-h-14 items-center gap-3 rounded-xl border border-primary/45 bg-primary px-7 text-sm font-semibold text-foreground-inverted shadow-[0_6px_22px_color-mix(in_srgb,var(--primary)_22%,transparent)] transition duration-300 hover:-translate-y-0.5 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary disabled:cursor-wait disabled:opacity-70">
-                {sending ? 'Sending…' : 'Send Message'} <span aria-hidden="true">-&gt;</span>
+              <button type="submit" disabled={sending} className="inline-flex min-h-14 cursor-pointer disabled:cursor-not-allowed items-center gap-3 rounded-xl border border-primary/45 bg-primary px-7 text-sm font-semibold text-foreground-inverted shadow-[0_6px_22px_color-mix(in_srgb,var(--primary)_22%,transparent)] transition duration-300 hover:-translate-y-0.5 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary disabled:cursor-wait disabled:opacity-70">
+                {sending ? 'Sending…' : 'Send Message'}
               </button>
               <p className="text-[11px] leading-5 text-foreground-muted">Your message will be sent directly to Arjun.</p>
             </div>

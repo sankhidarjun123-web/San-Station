@@ -40,16 +40,23 @@ function ProjectCard({ project, index, count, progress, fullScreen }: {
     xOutput = ['0%', '0%'];
     scaleOutput = [1, 0.82];
     opacityOutput = [1, 0];
+  } else if (index === count - 1) {
+    if (index === 1) {
+      input = [0, 1];
+      xOutput = ['100%', '0%'];
+      scaleOutput = [1, 1];
+      opacityOutput = [1, 1];
+    } else {
+      input = [0, (index - 1) * step, 1];
+      xOutput = ['100%', '100%', '0%'];
+      scaleOutput = [1, 1, 1];
+      opacityOutput = [1, 1, 1];
+    }
   } else if (index === 1) {
     input = [0, step, 2 * step];
     xOutput = ['100%', '0%', '0%'];
     scaleOutput = [1, 1, 0.82];
     opacityOutput = [1, 1, 0];
-  } else if (index === count - 1) {
-    input = [0, (index - 1) * step, 1];
-    xOutput = ['100%', '100%', '0%'];
-    scaleOutput = [1, 1, 1];
-    opacityOutput = [1, 1, 1];
   } else {
     input = [0, (index - 1) * step, index * step, (index + 1) * step];
     xOutput = ['100%', '100%', '0%', '0%'];
@@ -70,8 +77,8 @@ function ProjectCard({ project, index, count, progress, fullScreen }: {
         : 'group relative flex min-h-[560px] w-full shrink-0 flex-col overflow-hidden rounded-[26px] border border-border bg-surface/95 p-3 shadow-panel'}
     >
       <div className={fullScreen
-        ? 'relative min-h-0 flex-1 overflow-hidden border-b border-white/15 bg-surface-sunken'
-        : 'relative h-[220px] shrink-0 overflow-hidden rounded-[19px] border border-white/15 bg-surface-sunken sm:h-[250px]'}>
+        ? 'relative min-h-0 flex-[1.5] overflow-hidden border-b border-white/15 bg-surface-sunken'
+        : 'relative h-[260px] shrink-0 overflow-hidden rounded-[19px] border border-white/15 bg-surface-sunken sm:h-[300px]'}>
         <Image src={project.image.file_url} alt={project.name} fill sizes="100vw" unoptimized className="object-cover transition duration-700 group-hover:scale-[1.045]" />
         <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgba(4,12,24,.08),rgba(4,12,24,.16)_42%,rgba(4,12,24,.9)),radial-gradient(ellipse_at_50%_0%,rgba(90,190,255,.25),transparent_65%)]" />
         <div aria-hidden="true" className="absolute inset-0 opacity-25 [background-image:linear-gradient(rgba(255,255,255,.13)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.13)_1px,transparent_1px)] [background-size:38px_38px] [mask-image:linear-gradient(to_bottom,black,transparent_90%)]" />
@@ -108,9 +115,27 @@ function ProjectCard({ project, index, count, progress, fullScreen }: {
             {project.github_url && <a href={project.github_url} target="_blank" rel="noreferrer" aria-label={`${project.name} GitHub repository`} className="grid h-9 w-9 place-items-center rounded-full border border-border transition hover:border-primary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
               <svg aria-hidden="true" viewBox="0 0 24 24" className="h-[17px] w-[17px] fill-current"><path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.56.1.76-.24.76-.54v-2.1c-3.1.67-3.76-1.32-3.76-1.32-.5-1.29-1.24-1.63-1.24-1.63-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 .1.7 2.5 4.31 1.77.1-.73.39-1.23.7-1.52-2.48-.28-5.09-1.24-5.09-5.53 0-1.22.44-2.22 1.16-3-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.05 1.15a10.6 10.6 0 0 1 5.55 0c2.1-1.45 3.04-1.15 3.04-1.15.61 1.55.4 2.7.12 2.98.72.78 1.15 1.78 1.15 3 0 4.3-2.62 5.25-5.11 5.53.4.35.75 1.03.75 2.08v3.08c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z" /></svg>
             </a>}
-            {project.live_url && <a href={project.live_url} target="_blank" rel="noreferrer" aria-label={`Visit ${project.name} live demo`} className="inline-flex h-9 items-center gap-2 rounded-full border border-primary/35 bg-primary/10 px-3 text-xs font-medium text-foreground transition hover:border-primary hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-              Explore <span aria-hidden="true">?</span>
-            </a>}
+            {project.live_url && (
+              <a
+                href={project.live_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Visit ${project.name} live demo`}
+                className="group/link inline-flex h-10 items-center gap-2 rounded-xl border border-cyan-300/30 bg-cyan-400/10 px-4 text-xs font-semibold text-cyan-200 shadow-[0_0_18px_rgba(34,211,238,0.08)] transition-all duration-300 hover:border-cyan-300/70 hover:bg-cyan-400/20 hover:shadow-[0_0_24px_rgba(34,211,238,0.2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+              >
+                View Live
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  className="h-4 w-4 transition-transform duration-300 group-hover/link:-translate-y-0.5 group-hover/link:translate-x-0.5"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M7 17 17 7M8 7h9v9" />
+                </svg>
+              </a>
+            )}
           </div>
         </div>
       </div>

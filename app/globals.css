@@ -12,6 +12,19 @@
   animation: skeleton-shimmer 1.8s ease-in-out infinite;
 }
 
+@keyframes music-disc-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.music-player-disc--playing {
+  animation: music-disc-spin 7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .music-player-disc--playing { animation-duration: 18s; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .skeleton-shimmer { animation: none; }
 }

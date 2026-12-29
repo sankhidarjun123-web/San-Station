@@ -9,14 +9,67 @@ import type { PortfolioOwner } from '@/features/portfolioTypes';
 const bufferDuration = 1250;
 const autoAdvanceDelay = 6200;
 
-type DetailKind = 'education' | 'pin' | 'home' | 'rocket';
+type DetailKind = "education" | "pin" | "home" | "briefcase-business" | "mail" | "phone";
 
 function DetailIcon({ kind }: { kind: DetailKind }) {
-  const shared = { viewBox: '0 0 32 32', className: 'h-7 w-7 shrink-0 text-sky-600 dark:text-sky-300', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true as const };
-  if (kind === 'education') return <svg {...shared}><path d="m2.5 11 13.5-7 13.5 7L16 18 2.5 11Z" fill="currentColor" stroke="none"/><path d="M8 14v7c4.5 4 11.5 4 16 0v-7M28 12v9"/><circle cx="28" cy="23" r="1.5" fill="currentColor" stroke="none"/></svg>;
-  if (kind === 'pin') return <svg {...shared}><path d="M25 13c0 7-9 16-9 16S7 20 7 13a9 9 0 1 1 18 0Z" fill="currentColor" stroke="none"/><circle cx="16" cy="13" r="3" fill="#081629" stroke="none"/></svg>;
-  if (kind === 'home') return <svg {...shared}><path d="m3 15 13-11 13 11M7 13v15h18V13M13 28V18h6v10" fill="currentColor" stroke="none"/><path d="m3 15 13-11 13 11" stroke="#b8d9ff"/></svg>;
-  return <svg {...shared}><path d="m18 4 10-2-2 10-5-3-3-5ZM18 4 7 15m7-5-7 3-4 6 7-1m4-8-1 7 5-5"/><path d="m8 21-4 4 3 3 4-4m7-11 5 5-5 5-5-5" fill="currentColor" stroke="none"/></svg>;
+  const shared = {
+    viewBox: "0 0 32 32",
+    className: "h-7 w-7 shrink-0 text-sky-600 dark:text-sky-300",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 2,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true as const,
+  };
+
+  if (kind === "education")
+    return (
+      <svg {...shared}>
+        <path d="m2.5 11 13.5-7 13.5 7L16 18 2.5 11Z" fill="currentColor" stroke="none" />
+        <path d="M8 14v7c4.5 4 11.5 4 16 0v-7M28 12v9" />
+        <circle cx="28" cy="23" r="1.5" fill="currentColor" stroke="none" />
+      </svg>
+    );
+
+  if (kind === "pin")
+    return (
+      <svg {...shared}>
+        <path d="M25 13c0 7-9 16-9 16S7 20 7 13a9 9 0 1 1 18 0Z" />
+        <circle cx="16" cy="13" r="3" />
+      </svg>
+    );
+
+  if (kind === "home")
+    return (
+      <svg {...shared}>
+        <path d="m3 15 13-11 13 11M7 13v15h18V13M13 28V18h6v10" />
+      </svg>
+    );
+
+  if (kind === "briefcase-business")
+    return (
+      <svg {...shared}>
+        <rect x="4" y="10" width="24" height="17" rx="2" />
+        <path d="M11 10V6h10v4M4 17h24M13 17v3h6v-3" />
+      </svg>
+    );
+
+  if (kind === "mail")
+    return (
+      <svg {...shared}>
+        <rect x="3" y="6" width="26" height="20" rx="3" />
+        <path d="m4 9 12 9 12-9" />
+      </svg>
+    );
+
+  if (kind === "phone")
+    return (
+      <svg {...shared}>
+        <path d="M9 3h14a2 2 0 0 1 2 2v22a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
+        <path d="M12 7h8M15 25h2" />
+      </svg>
+    );
 }
 
 function StatIcon({ kind }: { kind: 'education' | 'code' | 'projects' }) {
@@ -64,9 +117,9 @@ export default function AboutPage({ ownerInfo, projectCount, skillCount, standal
   const details = ownerInfo ? [
     { title: ownerInfo.university.name, subtitle: `CGPA ${ownerInfo.university.cgpa} · ${new Date(ownerInfo.university.timeline.startDate).getFullYear()} - ${ownerInfo.university.timeline.isCurrent ? 'Present' : ownerInfo.university.timeline.endDate ? new Date(ownerInfo.university.timeline.endDate).getFullYear() : 'Completed'}`, icon: 'education' as const },
     { title: ownerInfo.location, subtitle: 'Location', icon: 'pin' as const },
-    { title: ownerInfo.position, subtitle: 'Current position', icon: 'rocket' as const },
-    { title: ownerInfo.email, subtitle: 'Email', icon: 'home' as const },
-    { title: ownerInfo.contact_no, subtitle: 'Phone', icon: 'home' as const },
+    { title: ownerInfo.position, subtitle: 'Current position', icon: 'briefcase-business' as const },
+    { title: ownerInfo.email, subtitle: 'Email', icon: 'mail' as const },
+    { title: ownerInfo.contact_no, subtitle: 'Phone', icon: 'phone' as const },
   ] : [];
   const [flipped, setFlipped] = useState(false);
   const [hovered, setHovered] = useState(false);

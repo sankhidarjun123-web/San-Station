@@ -153,7 +153,7 @@ export default function Hero({ ownerInfo }: { ownerInfo: PortfolioOwner | null }
             ref={heroRef}
             className="relative"
         >
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden opacity-25 dark:opacity-70 [&_canvas]:pointer-events-none">
+            <div className="pointer-events-none absolute inset-0 z-[1] overflow-hidden opacity-25 dark:opacity-70 [&_canvas]:pointer-events-none">
                 <StarField />
             </div>
             <motion.div
@@ -277,7 +277,7 @@ export default function Hero({ ownerInfo }: { ownerInfo: PortfolioOwner | null }
                     delay: 0.75,
                     ease: [0.22, 1, 0.36, 1],
                 }}
-                className="pointer-events-none absolute left-1/2 top-[calc(100%+32px)] z-[1] h-[clamp(120px,18svh,270px)] w-[190vw] -translate-x-1/2 rounded-t-[50%] border-t-2 border-[#4b9bc5] bg-[radial-gradient(ellipse_at_50%_0%,rgba(94,185,229,.24),rgba(197,224,242,.5)_36%,rgba(226,239,248,.9)_76%)] shadow-[0_-3px_10px_rgba(47,163,250,.35),0_-12px_30px_rgba(14,107,207,.14)] dark:border-[#4bbaff] dark:bg-[radial-gradient(ellipse_at_50%_0%,rgba(18,70,121,.35),rgba(3,14,29,.7)_36%,#030a12_76%)] dark:shadow-[0_-3px_14px_rgba(47,163,250,.74),0_-14px_37px_rgba(14,107,207,.28)] sm:w-[150vw]"
+                className="pointer-events-none absolute left-1/2 top-[calc(100%+32px)] z-0 h-[clamp(120px,18svh,270px)] w-[190vw] -translate-x-1/2 rounded-t-[50%] border-t-2 border-[#4b9bc5] bg-[radial-gradient(ellipse_at_50%_0%,rgba(94,185,229,.24),rgba(197,224,242,.5)_36%,rgba(226,239,248,.9)_76%)] shadow-[0_-3px_10px_rgba(47,163,250,.35),0_-12px_30px_rgba(14,107,207,.14)] dark:border-[#4bbaff] dark:bg-[radial-gradient(ellipse_at_50%_0%,rgba(18,70,121,.35),rgba(3,14,29,.7)_36%,#030a12_76%)] dark:shadow-[0_-3px_14px_rgba(47,163,250,.74),0_-14px_37px_rgba(14,107,207,.28)] sm:w-[150vw]"
             />
         </section>
     );

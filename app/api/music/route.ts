@@ -4,6 +4,32 @@ import { getCurrentUser } from "@/lib/getCurrentUser";
 import MusicModel from "@/models/Music";
 import { deleteMusic, uploadMusic } from "@/utils/storage";
 
+export async function GET() {
+  try {
+    await connectDB();
+    const records = await MusicModel.find({})
+      .select("title artist audioUrl coverUrl duration")
+      .sort({ createdAt: -1 })
+      .lean();
+    const music = records.map((track) => ({
+      id: track._id.toString(),
+      title: track.title,
+      artist: track.artist ?? "Unknown Artist",
+      audioUrl: track.audioUrl,
+      ...(track.coverUrl ? { coverUrl: track.coverUrl } : {}),
+      ...(typeof track.duration === "number" ? { duration: track.duration } : {}),
+    }));
+
+    return NextResponse.json(
+      { success: true, music },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  } catch (error: unknown) {
+    console.error("Music list failed:", error);
+    return NextResponse.json({ success: false, message: "Unable to load music" }, { status: 500 });
+  }
+}
+
 export async function POST(request: NextRequest) {
   const user = await getCurrentUser();
   if (!user) {

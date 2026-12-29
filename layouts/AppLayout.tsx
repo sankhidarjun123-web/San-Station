@@ -7,6 +7,8 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import Lenis from "lenis";
 import ButtonClickSound from "@/components/ui/ButtonClickSound";
+import FloatingMusicPlayer from "@/components/music/FloatingMusicPlayer";
+import MusicPlayerProvider from "@/components/music/MusicPlayerProvider";
 
 const initParticles = async (engine: Engine) => {
   await loadSlim(engine);
@@ -62,6 +64,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     return <ParticlesProvider init={initParticles}>
         <ButtonClickSound />
         {!isAdminRoute && <NavBar />}
-        {children}
+        {isAdminRoute ? children : <MusicPlayerProvider>
+            {children}
+            <FloatingMusicPlayer />
+        </MusicPlayerProvider>}
     </ParticlesProvider>
 }
