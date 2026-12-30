@@ -14,12 +14,14 @@ const ogImage = new URL("/images/portfolio-og.png", siteUrl).toString();
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
 
-  title: "San Station | Portfolio",
-  description: "Software Engineer | Full Stack Developer",
+  title: "San Station | A Developer's Digital Universe",
+  description:
+    "Welcome aboard San Station — explore my projects, technical skills, professional experience, and journey as a Full Stack Developer.",
 
   openGraph: {
-    title: "San Station | Portfolio",
-    description: "Explore my projects, skills and experience.",
+    title: "San Station | A Developer's Digital Universe",
+    description:
+      "Your gateway to my projects, skills, experience, and professional journey.",
     url: siteUrl,
     siteName: "San Station",
     images: [
@@ -27,7 +29,7 @@ export const metadata: Metadata = {
         url: ogImage,
         width: 1200,
         height: 630,
-        alt: "San Station Portfolio Preview",
+        alt: "San Station — A Space-Themed Developer Portfolio",
       },
     ],
     type: "website",
@@ -35,8 +37,9 @@ export const metadata: Metadata = {
 
   twitter: {
     card: "summary_large_image",
-    title: "San Station | Portfolio",
-    description: "Explore my projects, skills and experience.",
+    title: "San Station | A Developer's Digital Universe",
+    description:
+      "Explore my projects, skills, experience, and developer journey.",
     images: [ogImage],
   },
 };
