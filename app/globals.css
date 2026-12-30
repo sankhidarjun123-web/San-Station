@@ -2,31 +2,60 @@
 @import "tailwindcss";
 
 @keyframes skeleton-shimmer {
-  from { background-position: 180% 0; }
-  to { background-position: -80% 0; }
+  from {
+    background-position: 180% 0;
+  }
+  to {
+    background-position: -80% 0;
+  }
 }
 
 .skeleton-shimmer {
-  background-image: linear-gradient(100deg, rgba(148, 163, 184, .09) 25%, rgba(125, 211, 252, .22) 50%, rgba(148, 163, 184, .09) 75%);
+  background-color: #e2e8f0;
+  background-image: linear-gradient(
+    100deg,
+    rgba(148, 163, 184, 0.08) 25%,
+    rgba(100, 116, 139, 0.18) 50%,
+    rgba(148, 163, 184, 0.08) 75%
+  );
   background-size: 220% 100%;
   animation: skeleton-shimmer 1.8s ease-in-out infinite;
 }
 
+/* Dark mode */
+.dark .skeleton-shimmer {
+  background-color: #172b3d;
+  background-image: linear-gradient(
+    100deg,
+    rgba(148, 163, 184, 0.08) 25%,
+    rgba(34, 211, 238, 0.22) 50%,
+    rgba(148, 163, 184, 0.08) 75%
+  );
+}
+
+/* Music player */
 @keyframes music-disc-spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .music-player-disc--playing {
   animation: music-disc-spin 7s linear infinite;
 }
 
+/* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  .music-player-disc--playing { animation-duration: 18s; }
-}
+  .music-player-disc--playing {
+    animation-duration: 18s;
+  }
 
-@media (prefers-reduced-motion: reduce) {
-  .skeleton-shimmer { animation: none; }
+  .skeleton-shimmer {
+    animation: none;
+  }
 }
 
 

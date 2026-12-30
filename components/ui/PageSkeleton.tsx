@@ -1,7 +1,12 @@
 type SkeletonPage = "home" | "about" | "contact" | "experiences" | "projects" | "skills";
 
 function Bar({ className = "" }: { className?: string }) {
-  return <div aria-hidden="true" className={`skeleton-shimmer ${className}`} />;
+  return (
+    <div
+      aria-hidden="true"
+      className={`skeleton-shimmer rounded-md ${className}`}
+    />
+  );
 }
 
 function Heading({ label }: { label: string }) {
