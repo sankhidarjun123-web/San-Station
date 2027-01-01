@@ -1,21 +1,25 @@
 "use client";
 import NavBar from "@/components/landing/NavBar";
-import { ParticlesProvider } from "@tsparticles/react";
-import { loadSlim } from "@tsparticles/slim";
-import type { Engine } from "@tsparticles/engine";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { MotionConfig } from "motion/react";
 import Lenis from "lenis";
+import Atmosphere from "@/components/atmosphere/Atmosphere";
+import { usePointerLight } from "@/components/motion/usePointerLight";
+import { restoreTheme } from "@/lib/theme";
 import ButtonClickSound from "@/components/ui/ButtonClickSound";
 import FloatingMusicPlayer from "@/components/music/FloatingMusicPlayer";
 import MusicPlayerProvider from "@/components/music/MusicPlayerProvider";
 
-const initParticles = async (engine: Engine) => {
-  await loadSlim(engine);
-};
+
 export default function AppLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
     const isAdminRoute = pathname?.startsWith("/admin") ?? false;
+
+    usePointerLight();
+
+    // The admin area is designed dark-only; public pages use the saved theme.
+    useEffect(() => restoreTheme(isAdminRoute), [isAdminRoute]);
 
     useEffect(() => {
         if (isAdminRoute) return;
@@ -61,12 +65,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         };
     }, [isAdminRoute]);
 
-    return <ParticlesProvider init={initParticles}>
+    return <MotionConfig reducedMotion="user">
         <ButtonClickSound />
+        {!isAdminRoute && <Atmosphere />}
         {!isAdminRoute && <NavBar />}
         {isAdminRoute ? children : <MusicPlayerProvider>
             {children}
             <FloatingMusicPlayer />
         </MusicPlayerProvider>}
-    </ParticlesProvider>
+    </MotionConfig>
 }

@@ -1,89 +1,51 @@
-@import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
 @import "tailwindcss";
-
-@keyframes skeleton-shimmer {
-  from {
-    background-position: 180% 0;
-  }
-  to {
-    background-position: -80% 0;
-  }
-}
-
-.skeleton-shimmer {
-  background-color: #e2e8f0;
-  background-image: linear-gradient(
-    100deg,
-    rgba(148, 163, 184, 0.08) 25%,
-    rgba(100, 116, 139, 0.18) 50%,
-    rgba(148, 163, 184, 0.08) 75%
-  );
-  background-size: 220% 100%;
-  animation: skeleton-shimmer 1.8s ease-in-out infinite;
-}
-
-/* Dark mode */
-.dark .skeleton-shimmer {
-  background-color: #172b3d;
-  background-image: linear-gradient(
-    100deg,
-    rgba(148, 163, 184, 0.08) 25%,
-    rgba(34, 211, 238, 0.22) 50%,
-    rgba(148, 163, 184, 0.08) 75%
-  );
-}
-
-/* Music player */
-@keyframes music-disc-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.music-player-disc--playing {
-  animation: music-disc-spin 7s linear infinite;
-}
-
-/* Reduced motion */
-@media (prefers-reduced-motion: reduce) {
-  .music-player-disc--playing {
-    animation-duration: 18s;
-  }
-
-  .skeleton-shimmer {
-    animation: none;
-  }
-}
-
-
 
 /* Custom dark mode variant */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /* =====================================
-   THEME TOKENS
+   REGISTERED TOKENS
+   Typed custom properties can be interpolated, so switching theme morphs
+   every colour (and panel geometry) on the page from a single transition.
 ===================================== */
 
+@property --background { syntax: "<color>"; inherits: true; initial-value: #05060f; }
+@property --surface { syntax: "<color>"; inherits: true; initial-value: #0f1326; }
+@property --surface-elevated { syntax: "<color>"; inherits: true; initial-value: #1a2040; }
+@property --surface-sunken { syntax: "<color>"; inherits: true; initial-value: #080a17; }
+@property --panel { syntax: "<color>"; inherits: true; initial-value: #0c1022; }
+@property --foreground { syntax: "<color>"; inherits: true; initial-value: #eef1ff; }
+@property --foreground-secondary { syntax: "<color>"; inherits: true; initial-value: #b9c1dd; }
+@property --foreground-muted { syntax: "<color>"; inherits: true; initial-value: #929cbf; }
+@property --foreground-subtle { syntax: "<color>"; inherits: true; initial-value: #7d87ab; }
+@property --foreground-accent { syntax: "<color>"; inherits: true; initial-value: #a9b8ff; }
+@property --foreground-inverted { syntax: "<color>"; inherits: true; initial-value: #0a0d1f; }
+@property --primary { syntax: "<color>"; inherits: true; initial-value: #a9b8ff; }
+@property --primary-hover { syntax: "<color>"; inherits: true; initial-value: #c4ceff; }
+@property --accent { syntax: "<color>"; inherits: true; initial-value: #ffc68a; }
+@property --cta { syntax: "<color>"; inherits: true; initial-value: #eef1ff; }
+@property --border { syntax: "<color>"; inherits: true; initial-value: #232a4a; }
+@property --border-strong { syntax: "<color>"; inherits: true; initial-value: #3d477a; }
+@property --node-lit { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+@property --node-shade { syntax: "<color>"; inherits: true; initial-value: #8f9bd6; }
+@property --panel-radius { syntax: "<length>"; inherits: true; initial-value: 26px; }
+@property --control-radius { syntax: "<length>"; inherits: true; initial-value: 999px; }
+@property --lab { syntax: "<number>"; inherits: true; initial-value: 0; }
+
 @theme inline {
-
   /* Typography */
-
-  --font-display: "Sora", sans-serif;
-  --font-body: "Inter", sans-serif;
-  --font-mono: "IBM Plex Mono", monospace;
+  --font-display: var(--font-sora), sans-serif;
+  --font-body: var(--font-inter), sans-serif;
+  --font-mono: var(--font-plex-mono), monospace;
 
   /* Backgrounds */
-
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-surface-elevated: var(--surface-elevated);
   --color-surface-sunken: var(--surface-sunken);
+  --color-panel: var(--panel);
 
   /* Text */
-
   --color-foreground: var(--foreground);
   --color-foreground-secondary: var(--foreground-secondary);
   --color-foreground-muted: var(--foreground-muted);
@@ -92,168 +54,142 @@
   --color-foreground-inverted: var(--foreground-inverted);
 
   /* Brand / Accent */
-
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-secondary: var(--secondary);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
+  --color-cta: var(--cta);
 
   /* Status */
-
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --color-info: var(--info);
 
   /* Borders */
-
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
 
-  /* Effects */
-
+  /* Shape and effects */
+  --radius-panel: var(--panel-radius);
+  --radius-control: var(--control-radius);
   --shadow-panel: var(--panel-shadow);
   --shadow-glow: var(--accent-glow);
-  --shadow-long: 0 0 24px 4px currentColor;
-  --shadow-thick: 0 0 0 4px currentColor;
-  --shadow-thin: 0 0 12px 4px currentColor;
-  --shadow-thin-no-blur: 0 0 0 0.5px currentColor;
-  --shadow-thin-constellation: 0 0 0 0.5px #A8DFFF;
-}
-
-/* Theme-aware, thin scrollbars */
-:root {
-  scrollbar-color: color-mix(in srgb, var(--primary) 48%, var(--background)) color-mix(in srgb, var(--background) 92%, transparent);
-  scrollbar-width: thin;
-}
-
-:root:hover {
-  scrollbar-color: color-mix(in srgb, var(--primary) 76%, var(--background)) color-mix(in srgb, var(--background) 92%, transparent);
-}
-
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: color-mix(in srgb, var(--background) 92%, transparent);
-}
-
-::-webkit-scrollbar-thumb {
-  border: 2px solid var(--background);
-  border-radius: 9999px;
-  background-color: color-mix(in srgb, var(--primary) 48%, var(--background));
-  transition: background-color 300ms ease;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background-color: color-mix(in srgb, var(--primary) 76%, var(--background));
+  --ease-cinematic: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* =====================================
-   LIGHT THEME
+   LIGHT — molecular laboratory
+   Pearl surfaces, hairlines, near-square instrument panels.
 ===================================== */
 
 :root {
-
   color-scheme: light;
 
-  /* Backgrounds */
+  --background: #f6f9fc;
+  --surface: #ffffff;
+  --surface-elevated: #eaf1f8;
+  --surface-sunken: #eef3f8;
+  --panel: rgb(255 255 255 / 0.84);
 
-  --background: #F1F4F8;
-  --surface: #FFFFFF;
-  --surface-elevated: #E7EDF4;
-  --surface-sunken: #E8EDF3;
+  --foreground: #0c2136;
+  --foreground-secondary: #3d5469;
+  --foreground-muted: #536a80;
+  --foreground-subtle: #5f7589;
+  --foreground-accent: #0a6796;
+  --foreground-inverted: #ffffff;
 
-  /* Text */
+  --primary: #0b76ab;
+  --primary-hover: #085d88;
+  --secondary: #a7b7c8;
+  --accent: #6a5fd0;
+  --accent-hover: #5449b8;
+  --cta: #0c2136;
 
-  --foreground: #172B43;
-  --foreground-secondary: #52677F;
-  --foreground-muted: #718399;
-  --foreground-subtle: #96A5B5;
-  --foreground-accent: #245B85;
-  --foreground-inverted: #FFFFFF;
+  --success: #14784a;
+  --warning: #93590f;
+  --danger: #b93636;
+  --info: #286fa5;
 
-  /* Brand */
+  --border: #d3e0eb;
+  --border-strong: #9fb9ce;
 
-  --primary: #245B85;
-  --primary-hover: #19496E;
+  --node-lit: #ffffff;
+  --node-shade: #e3eef7;
 
-  --secondary: #A7B7C8;
+  --panel-radius: 6px;
+  --control-radius: 6px;
+  --lab: 1;
 
-  --accent: #008BA8;
-  --accent-hover: #00738D;
-
-  /* Status */
-
-  --success: #16834C;
-  --warning: #A66A1C;
-  --danger: #C14444;
-  --info: #286FA5;
-
-  /* Borders */
-
-  --border: #D4DEE8;
-  --border-strong: #B7C5D4;
-
-  /* Effects */
-
-  --panel-shadow: 0 4px 20px rgba(30, 55, 80, 0.06);
-  --accent-glow: 0 0 20px rgba(0, 139, 168, 0.12);
+  --panel-shadow: 0 1px 2px rgb(20 60 95 / 0.05), 0 18px 48px -18px rgb(20 70 110 / 0.16);
+  --accent-glow: 0 10px 30px -8px rgb(11 118 171 / 0.32);
 }
 
 /* =====================================
-   DARK THEME
+   DARK — interstellar
+   Blue-violet space lit by one warm star.
 ===================================== */
 
 [data-theme="dark"] {
-
   color-scheme: dark;
 
-  /* Backgrounds */
+  --background: #05060f;
+  --surface: #0f1326;
+  --surface-elevated: #1a2040;
+  --surface-sunken: #080a17;
+  --panel: rgb(11 14 31 / 0.76);
 
-  --background: #0A1019;
-  --surface: #121D2B;
-  --surface-elevated: #1C2B3B;
-  --surface-sunken: #080D15;
+  --foreground: #eef1ff;
+  --foreground-secondary: #b9c1dd;
+  --foreground-muted: #929cbf;
+  --foreground-subtle: #7d87ab;
+  --foreground-accent: #a9b8ff;
+  --foreground-inverted: #0a0d1f;
 
-  /* Text */
+  --primary: #a9b8ff;
+  --primary-hover: #c4ceff;
+  --secondary: #8196ac;
+  --accent: #ffc68a;
+  --accent-hover: #ffd7ab;
+  --cta: #eef1ff;
 
-  --foreground: #EDF4FC;
-  --foreground-secondary: #B1C0D0;
-  --foreground-muted: #8196AC;
-  --foreground-subtle: #64798E;
-  --foreground-accent: #65A9DC;
-  --foreground-inverted: #0A1019;
+  --success: #73d6a0;
+  --warning: #e9ac59;
+  --danger: #ff9d9d;
+  --info: #78b9e8;
 
-  /* Brand */
+  --border: rgb(150 165 235 / 0.17);
+  --border-strong: rgb(165 180 250 / 0.4);
 
-  --primary: #65A9DC;
-  --primary-hover: #86BCE4;
+  --node-lit: #ffffff;
+  --node-shade: #9aa6de;
 
-  --secondary: #8196AC;
+  --panel-radius: 26px;
+  --control-radius: 999px;
+  --lab: 0;
 
-  --accent: #42C7DD;
-  --accent-hover: #72D9E9;
+  --panel-shadow: inset 0 1px 0 rgb(200 210 255 / 0.09), 0 30px 80px -30px rgb(0 0 0 / 0.8);
+  --accent-glow: 0 0 44px -6px rgb(150 165 255 / 0.5);
+}
 
-  /* Status */
+/* Interpolate tokens only while switching. Per-element transitions are paused
+   so they don't lag a step behind the tokens they derive from. */
+:root[data-theme-switching] {
+  transition-property:
+    --background, --surface, --surface-elevated, --surface-sunken, --panel,
+    --foreground, --foreground-secondary, --foreground-muted, --foreground-subtle,
+    --foreground-accent, --foreground-inverted, --primary, --primary-hover,
+    --accent, --cta, --border, --border-strong, --node-lit, --node-shade,
+    --panel-radius, --control-radius, --lab;
+  transition-duration: 900ms;
+  transition-timing-function: cubic-bezier(0.45, 0, 0.2, 1);
+}
 
-  --success: #73D6A0;
-  --warning: #E9AC59;
-  --danger: #F18A8A;
-  --info: #78B9E8;
-
-  /* Borders */
-
-  --border: #29394A;
-  --border-strong: #40556A;
-
-  /* Effects */
-
-  --panel-shadow: 0 8px 28px rgba(0, 0, 0, 0.25);
-  --accent-glow: 0 0 24px rgba(66, 199, 221, 0.14);
+:root[data-theme-switching] body *,
+:root[data-theme-switching] body *::before,
+:root[data-theme-switching] body *::after {
+  transition-property: transform, translate, scale, rotate, opacity, clip-path;
 }
 
 /* =====================================
@@ -261,36 +197,231 @@
 ===================================== */
 
 @layer base {
-
   * {
     border-color: var(--border);
+  }
+
+  html {
+    scrollbar-color: color-mix(in srgb, var(--primary) 50%, var(--background)) transparent;
+    scrollbar-width: thin;
   }
 
   body {
     background: var(--background);
     color: var(--foreground);
-    font-family: var(--font-body);
-    transition:
-      background-color 250ms ease,
-      color 250ms ease;
+    font-family: var(--font-inter), sans-serif;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-display);
+    font-family: var(--font-sora), sans-serif;
     color: var(--foreground);
-  }
-
-  button {
-    font-family: var(--font-body);
+    text-wrap: balance;
   }
 
   code, pre, .system-label {
-    font-family: var(--font-mono);
+    font-family: var(--font-plex-mono), monospace;
   }
 
   ::selection {
-    background: var(--accent);
-    color: white;
+    background: var(--primary);
+    color: var(--foreground-inverted);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 4px;
   }
 }
 
+@layer components {
+  /* Section headings share one scale so the page reads as a single sequence. */
+  .display-heading {
+    font-family: var(--font-sora), sans-serif;
+    font-size: clamp(2.35rem, 5.4vw, 4.75rem);
+    font-weight: 600;
+    line-height: 1.02;
+    letter-spacing: -0.045em;
+  }
+
+  /* The one surface used across the site. Soft lit glass in space; a
+     hairline instrument plate with corner registration marks in the lab. */
+  .panel {
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: var(--panel-radius);
+    background: var(--panel);
+    box-shadow: var(--panel-shadow);
+  }
+
+  .panel::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    z-index: 1;
+    pointer-events: none;
+    opacity: var(--lab);
+    --mark: linear-gradient(var(--primary), var(--primary));
+    background:
+      var(--mark) 0 0 / 11px 1px, var(--mark) 0 0 / 1px 11px,
+      var(--mark) 100% 0 / 11px 1px, var(--mark) 100% 0 / 1px 11px,
+      var(--mark) 0 100% / 11px 1px, var(--mark) 0 100% / 1px 11px,
+      var(--mark) 100% 100% / 11px 1px, var(--mark) 100% 100% / 1px 11px;
+    background-repeat: no-repeat;
+  }
+
+  /* Pointer-tracked edge light. --mx/--my are written by usePointerLight. */
+  .panel::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    z-index: 1;
+    border: 1px solid transparent;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+        340px circle at var(--mx, 50%) var(--my, 0%),
+        color-mix(in srgb, var(--primary) 90%, transparent),
+        transparent 70%
+      )
+      border-box;
+    mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0) border-box;
+    transition: opacity 500ms ease;
+  }
+
+  @media (hover: hover) {
+    .panel:hover::after {
+      opacity: 1;
+    }
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: var(--control-radius);
+    background: color-mix(in srgb, var(--surface) 72%, transparent);
+    padding: 0.45rem 0.8rem;
+    font-size: 0.8125rem;
+    line-height: 1.1;
+    color: var(--foreground-secondary);
+    transition:
+      border-color 300ms ease,
+      color 300ms ease,
+      transform 500ms var(--ease-cinematic);
+  }
+
+  @media (hover: hover) {
+    .chip:hover {
+      border-color: var(--border-strong);
+      color: var(--foreground);
+      transform: translateY(-2px);
+    }
+  }
+
+  /* Dark glyph logos (GitHub, Next.js…) need a light plate in both themes. */
+  .logo-plate {
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    background: radial-gradient(circle at 32% 26%, var(--node-lit) 30%, var(--node-shade) 100%);
+  }
+
+  /* Text link whose rule retracts and redraws on hover. */
+  .trace-link {
+    background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+    padding-bottom: 3px;
+    transition: background-size 500ms var(--ease-cinematic), color 300ms ease;
+  }
+
+  .trace-link:hover {
+    color: var(--foreground);
+    animation: trace-redraw 700ms var(--ease-cinematic);
+  }
+
+  .field {
+    width: 100%;
+    border: 0;
+    border-bottom: 1px solid var(--border-strong);
+    border-radius: 0;
+    background:
+      linear-gradient(var(--primary), var(--primary)) 0 100% / 0% 2px no-repeat;
+    padding: 0.85rem 0;
+    font-size: 1rem;
+    color: var(--foreground);
+    outline: none;
+    transition: background-size 600ms var(--ease-cinematic), border-color 300ms ease;
+  }
+
+  .field::placeholder {
+    color: var(--foreground-subtle);
+  }
+
+  .field:hover {
+    border-color: var(--primary);
+  }
+
+  .field:focus {
+    background-size: 100% 2px;
+  }
+}
+
+@keyframes trace-redraw {
+  0% { background-size: 100% 1px; background-position: 100% 100%; }
+  45% { background-size: 0% 1px; background-position: 100% 100%; }
+  46% { background-size: 0% 1px; background-position: 0 100%; }
+  100% { background-size: 100% 1px; background-position: 0 100%; }
+}
+
+@keyframes skeleton-shimmer {
+  from { background-position: 180% 0; }
+  to { background-position: -80% 0; }
+}
+
+.skeleton-shimmer {
+  background-color: color-mix(in srgb, var(--primary) 9%, transparent);
+  background-image: linear-gradient(
+    100deg,
+    transparent 25%,
+    color-mix(in srgb, var(--primary) 16%, transparent) 50%,
+    transparent 75%
+  );
+  background-size: 220% 100%;
+  animation: skeleton-shimmer 1.8s ease-in-out infinite;
+}
+
+/* Music player */
+@keyframes music-disc-spin {
+  to { transform: rotate(360deg); }
+}
+
+.music-player-disc--playing {
+  animation: music-disc-spin 7s linear infinite;
+}
+
+/* Theme toggle and scroll cue */
+@keyframes orbit-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes cue-fall {
+  0% { transform: translateY(-100%); }
+  60%, 100% { transform: translateY(200%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .music-player-disc--playing {
+    animation-duration: 18s;
+  }
+
+  .skeleton-shimmer,
+  .trace-link:hover,
+  .ambient-motion {
+    animation: none !important;
+  }
+
+  :root[data-theme-switching] {
+    transition-duration: 1ms;
+  }
+}

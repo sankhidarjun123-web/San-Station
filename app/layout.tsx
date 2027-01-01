@@ -1,7 +1,17 @@
 import type { Metadata } from "next";
+import { IBM_Plex_Mono, Inter, Sora } from "next/font/google";
 import "./globals.css";
 import "lenis/dist/lenis.css";
 import AppLayout from "@/layouts/AppLayout";
+import { themeScript } from "@/lib/themeScript";
+
+const sora = Sora({ subsets: ["latin"], variable: "--font-sora" });
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const plexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-plex-mono",
+});
 
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL ??
@@ -49,8 +59,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       data-theme="dark"
-      className={`h-full antialiased`}
+      suppressHydrationWarning
+      className={`${sora.variable} ${inter.variable} ${plexMono.variable} h-full antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className="min-h-full flex flex-col overflow-y-scroll">
         <AppLayout>
           {children}
