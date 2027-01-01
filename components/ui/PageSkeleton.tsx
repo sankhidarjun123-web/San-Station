@@ -32,53 +32,21 @@ function Heading({ label }: { label: string }) {
    HOME SKELETON
 ========================= */
 
+/* Mirrors the hero's composition; the live background shows through. */
 function HomeSkeleton() {
   return (
-    <main
-      aria-label="Loading home page"
-      className="min-h-screen overflow-hidden bg-slate-50 px-5 pb-20 pt-32 text-slate-900 transition-colors dark:bg-[#030b14] dark:text-white sm:px-8 lg:px-[5vw]"
-    >
-      <div className="mx-auto w-full max-w-[1500px]">
-        <section className="flex min-h-[58svh] flex-col justify-center">
-          <Bar className="mb-6 h-3 w-40" />
-          <Bar className="h-12 w-[min(760px,86vw)] sm:h-20" />
-          <Bar className="mt-4 h-12 w-[min(560px,72vw)] sm:h-20" />
-          <Bar className="mt-8 h-4 w-full max-w-2xl" />
-          <Bar className="mt-3 h-4 w-4/5 max-w-xl" />
-
-          <div className="mt-9 flex gap-3">
-            <Bar className="h-12 w-36" />
-            <Bar className="h-12 w-32" />
-          </div>
-        </section>
-
-        <section className="mt-12 grid gap-8 py-12 md:grid-cols-[.8fr_1.2fr]">
-          <Bar className="aspect-[4/4.2] w-full max-w-md" />
-
-          <div className="space-y-4 self-center">
-            <Bar className="h-3 w-32" />
-            <Bar className="h-10 w-3/4" />
-            <Bar className="h-4 w-full" />
-            <Bar className="h-4 w-5/6" />
-            <Bar className="h-4 w-2/3" />
-          </div>
-        </section>
-
-        <section className="py-12">
-          <Heading label="Projects" />
-          <div className="grid gap-5 md:grid-cols-2">
-            {[0, 1].map((item) => (
-              <Bar key={item} className="h-64 w-full" />
-            ))}
-          </div>
-        </section>
-
-        <Bar className="my-10 h-[420px] w-full" />
-
-        <section className="py-12">
-          <Heading label="Experience" />
-          <Bar className="h-64 w-full" />
-        </section>
+    <main aria-label="Loading home page" className="relative min-h-svh px-5 sm:px-8 lg:px-12">
+      <div className="mx-auto flex min-h-svh w-full max-w-[1440px] flex-col justify-end pb-14 pt-[46svh] md:justify-center md:pb-24 md:pt-32">
+        <Bar className="mb-7 h-5 w-36" />
+        <Bar className="h-[clamp(3.2rem,9.4vw,9.2rem)] w-[min(520px,70vw)]" />
+        <Bar className="mt-3 h-[clamp(3.2rem,9.4vw,9.2rem)] w-[min(600px,80vw)]" />
+        <Bar className="mt-9 h-6 w-64" />
+        <Bar className="mt-5 h-4 w-full max-w-md" />
+        <Bar className="mt-3 h-4 w-3/4 max-w-sm" />
+        <div className="mt-10 flex gap-4">
+          <Bar className="h-13 w-44" />
+          <Bar className="h-13 w-48" />
+        </div>
       </div>
     </main>
   );

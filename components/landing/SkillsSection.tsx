@@ -1,8 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { motion, useAnimationControls, useInView, useReducedMotion } from "motion/react";
-import BrightStarField from "@/components/ui/BrightStarField";
+import { AnimatePresence, motion, useAnimationControls, useInView } from "motion/react";
+import { useMediaQuery } from "@/components/motion/useMediaQuery";
+import MaskText from "@/components/motion/MaskText";
+import SkillField from "@/components/landing/SkillField";
+import { useTheme } from "@/lib/theme";
 import type { PortfolioSkill } from "@/features/portfolioTypes";
 
 type MeteorTechnology = { name: string; color: string; image: string };
@@ -175,19 +178,13 @@ export function TechLogo({ id, color }: { id: TechId; color: string }) {
     }
 }
 
-function MeteorFlight({ meteor, reducedMotion, onComplete }: {
+function MeteorFlight({ meteor, onComplete }: {
     meteor: Meteor;
-    reducedMotion: boolean;
     onComplete: (id: number) => void;
 }) {
     const controls = useAnimationControls();
 
     useEffect(() => {
-        if (reducedMotion) {
-            const timer = window.setTimeout(() => onComplete(meteor.id), 2400);
-            return () => window.clearTimeout(timer);
-        }
-
         let cancelled = false;
         controls.set({ x: meteor.startX, y: meteor.startY, rotate: 0 });
         controls.start({
@@ -207,38 +204,32 @@ function MeteorFlight({ meteor, reducedMotion, onComplete }: {
             cancelled = true;
             controls.stop();
         };
-    }, [controls, meteor, onComplete, reducedMotion]);
-
-    const staticX = (meteor.startX + meteor.targetX) / 2;
-    const staticY = (meteor.startY + meteor.targetY) / 2;
+    }, [controls, meteor, onComplete]);
 
     return (
         <motion.div
-            aria-label={`${meteor.technology.name} meteor`}
-            role="img"
-            className="pointer-events-none absolute left-1/2 top-1/2 z-[1]"
+            aria-hidden="true"
+            className="pointer-events-none absolute left-1/2 top-1/2"
             style={{ width: meteor.size, height: meteor.size, marginLeft: -meteor.size / 2, marginTop: -meteor.size / 2 }}
-            initial={{ x: reducedMotion ? staticX : meteor.startX, y: reducedMotion ? staticY : meteor.startY }}
+            initial={{ x: meteor.startX, y: meteor.startY }}
             animate={controls}
         >
-            {!reducedMotion && (
-                <span
-                    aria-hidden="true"
-                    className="absolute right-1/2 top-1/2 h-[5px] -translate-y-1/2 rounded-full blur-[2px]"
-                    style={{
-                        width: meteor.trail,
-                        transform: `translateY(-50%) rotate(${meteor.angle}deg)`,
-                        transformOrigin: "right center",
-                        background: `linear-gradient(90deg, transparent 0%, ${meteor.technology.color}44 48%, ${meteor.technology.color} 100%)`,
-                        boxShadow: `0 0 12px ${meteor.technology.color}99`,
-                    }}
-                />
-            )}
-            {!reducedMotion && <motion.i aria-hidden="true" className="absolute left-1/2 top-1/2 z-0 h-1.5 w-1.5 rounded-full" style={{ backgroundColor: meteor.technology.color, boxShadow: `0 0 9px 3px ${meteor.technology.color}99`, rotate: `${meteor.angle}deg` }} animate={{ opacity: [0, 0.9, 0], scale: [0.3, 1.2, 0.2], x: [-meteor.trail * 0.3, -meteor.trail * 0.52, -meteor.trail * 0.75], y: [4, -3, 5] }} transition={{ duration: 0.8, repeat: Math.max(1, Math.round(meteor.duration / 0.8)), ease: "linear" }} />}
+            <span
+                aria-hidden="true"
+                className="absolute right-1/2 top-1/2 h-[5px] -translate-y-1/2 rounded-full blur-[2px]"
+                style={{
+                    width: meteor.trail,
+                    transform: `translateY(-50%) rotate(${meteor.angle}deg)`,
+                    transformOrigin: "right center",
+                    background: `linear-gradient(90deg, transparent 0%, ${meteor.technology.color}44 48%, ${meteor.technology.color} 100%)`,
+                    boxShadow: `0 0 12px ${meteor.technology.color}99`,
+                }}
+            />
+            <motion.i aria-hidden="true" className="absolute left-1/2 top-1/2 z-0 h-1.5 w-1.5 rounded-full" style={{ backgroundColor: meteor.technology.color, boxShadow: `0 0 9px 3px ${meteor.technology.color}99`, rotate: `${meteor.angle}deg` }} animate={{ opacity: [0, 0.9, 0], scale: [0.3, 1.2, 0.2], x: [-meteor.trail * 0.3, -meteor.trail * 0.52, -meteor.trail * 0.75], y: [4, -3, 5] }} transition={{ duration: 0.8, repeat: Math.max(1, Math.round(meteor.duration / 0.8)), ease: "linear" }} />
             <motion.div
                 className="relative z-[1] grid h-full w-full place-items-center"
-                animate={reducedMotion ? undefined : { rotate: [0, 6, -5, 0], scale: [0.96, 1.04, 0.98, 0.96] }}
-                transition={reducedMotion ? undefined : { duration: meteor.duration, ease: "easeInOut" }}
+                animate={{ rotate: [0, 6, -5, 0], scale: [0.96, 1.04, 0.98, 0.96] }}
+                transition={{ duration: meteor.duration, ease: "easeInOut" }}
             >
                 <div
                     className="absolute inset-[5%] grid place-items-center border border-white/50"
@@ -250,24 +241,17 @@ function MeteorFlight({ meteor, reducedMotion, onComplete }: {
                 >
                     <span aria-hidden="true" className="absolute inset-[8%] border border-white/10" style={{ clipPath: "polygon(22% 3%, 73% 0%, 98% 25%, 90% 72%, 64% 98%, 18% 89%, 0% 48%)" }} />
                     <span aria-hidden="true" className="absolute left-[18%] top-[18%] h-1 w-4 rotate-[-28deg] rounded-full bg-white/55 blur-[1px]" />
-                    <img src={meteor.technology.image} alt={meteor.technology.name} className="relative z-[1] h-[58%] w-[58%] object-contain drop-shadow-[0_0_8px_rgba(255,255,255,.45)]" />
+                    <img src={meteor.technology.image} alt="" className="relative z-[1] h-[58%] w-[58%] object-contain drop-shadow-[0_0_8px_rgba(255,255,255,.45)]" />
                 </div>
             </motion.div>
         </motion.div>
     );
 }
-export default function SkillsSection({ skills }: { skills: PortfolioSkill[] }) {
-    const sectionRef = useRef<HTMLElement>(null);
-    const isInView = useInView(sectionRef, { margin: "100px 0px", once: false });
-    const reducedMotion = Boolean(useReducedMotion());
-    const availableTechnologies = useMemo(() => {
-        const colors = ["#61dafb", "#8b5cf6", "#39a95a", "#82b9ee", "#f06252", "#ffd34f"];
-        return skills.filter((skill) => skill.name && skill.image).map((skill, index) => ({
-            name: skill.name,
-            image: skill.image,
-            color: colors[index % colors.length],
-        }));
-    }, [skills]);
+
+/** Meteors carrying a skill logo cross the sky behind the orbits. Space only. */
+function MeteorShower({ technologies: pool }: { technologies: MeteorTechnology[] }) {
+    const ref = useRef<HTMLDivElement>(null);
+    const isInView = useInView(ref, { once: false });
     const [meteors, setMeteors] = useState<Meteor[]>([]);
     const nextId = useRef(0);
     const deck = useRef<MeteorTechnology[]>([]);
@@ -277,66 +261,64 @@ export default function SkillsSection({ skills }: { skills: PortfolioSkill[] }) 
     }, []);
 
     useEffect(() => {
-        if (availableTechnologies.length === 0) {
-            deck.current = [];
-            setMeteors([]);
-            return;
-        }
-        if (!isInView) return;
+        if (!isInView || pool.length === 0) return;
         let timeout = 0;
-        let cancelled = false;
 
         const scheduleSpawn = () => {
             timeout = window.setTimeout(() => {
-                if (cancelled) return;
-                const bounds = sectionRef.current?.getBoundingClientRect();
-                if (!bounds || bounds.width === 0 || bounds.height === 0) {
-                    scheduleSpawn();
-                    return;
+                const bounds = ref.current?.getBoundingClientRect();
+                if (bounds?.width && bounds.height) {
+                    if (deck.current.length === 0) deck.current = shuffleTechnologies(pool);
+                    const technology = deck.current.pop();
+                    const small = bounds.width < 640;
+                    if (technology) {
+                        const meteor = createMeteor(technology, bounds.width, bounds.height, small, nextId.current++);
+                        setMeteors((current) => current.length >= (small ? 1 : 2) ? current : [...current, meteor]);
+                    }
                 }
-
-                if (deck.current.length === 0) deck.current = shuffleTechnologies(availableTechnologies);
-                const technology = deck.current.pop();
-                if (!technology) return;
-
-                const small = bounds.width < 640;
-                const limit = reducedMotion ? 1 : small ? 2 : 5;
-                const meteor = createMeteor(technology, bounds.width, bounds.height, small, nextId.current++);
-                setMeteors((current) => current.length >= limit ? current : [...current, meteor]);
                 scheduleSpawn();
-            }, reducedMotion ? randomBetween(1400, 2400) : randomBetween(850, 1900));
+            }, randomBetween(1600, 3800));
         };
 
         scheduleSpawn();
-        return () => {
-            cancelled = true;
-            window.clearTimeout(timeout);
-        };
-    }, [availableTechnologies, isInView, reducedMotion]);
+        return () => window.clearTimeout(timeout);
+    }, [isInView, pool]);
+
+    return (
+        <motion.div ref={ref} aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 0.6 }} exit={{ opacity: 0 }} transition={{ duration: 0.8 }} className="pointer-events-none absolute inset-0 overflow-hidden">
+            {meteors.map((meteor) => <MeteorFlight key={meteor.id} meteor={meteor} onComplete={removeMeteor} />)}
+        </motion.div>
+    );
+}
+
+export default function SkillsSection({ skills }: { skills: PortfolioSkill[] }) {
+    const theme = useTheme();
+    const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+    const availableTechnologies = useMemo(() => {
+        const colors = ["#a9b8ff", "#8b7cf6", "#ffc68a", "#82b9ee", "#f0a07a", "#c9b6ff"];
+        return skills.filter((skill) => skill.name && skill.image).map((skill, index) => ({
+            name: skill.name,
+            image: skill.image,
+            color: colors[index % colors.length],
+        }));
+    }, [skills]);
 
     return (
         <section
             id="skills"
-            ref={sectionRef}
-            aria-label={availableTechnologies.length ? "Technology meteor field" : "No skills added"}
-            className="relative left-1/2 isolate min-h-[clamp(480px,72svh,900px)] w-[110vw] max-w-none -translate-x-1/2 scroll-mt-24 overflow-hidden border-t border-[#58a0d0]/10 bg-[#080d15]"
+            data-atmosphere="skills"
+            aria-labelledby="skills-title"
+            className="relative scroll-mt-16 overflow-x-clip px-5 py-24 sm:px-8 sm:py-28 lg:px-12"
         >
-            <BrightStarField className="pointer-events-none absolute inset-0 z-0 h-full w-full opacity-85" />
-            {meteors.map((meteor) => (
-                <MeteorFlight
-                    key={meteor.id}
-                    meteor={meteor}
-                    reducedMotion={reducedMotion}
-                    onComplete={removeMeteor}
-                />
-            ))}
+            <AnimatePresence>
+                {theme === "dark" && !reducedMotion && availableTechnologies.length > 0 && <MeteorShower key="meteors" technologies={availableTechnologies} />}
+            </AnimatePresence>
+            <div className="relative mx-auto max-w-[1440px]">
+                <h2 id="skills-title" className="display-heading text-center"><MaskText text="Skills" /></h2>
+                {availableTechnologies.length
+                    ? <SkillField skills={availableTechnologies} reducedMotion={reducedMotion} />
+                    : <p className="mt-8 text-center text-foreground-secondary">No skills added yet.</p>}
+            </div>
         </section>
     );
 }
-
-
-
-
-
-
-

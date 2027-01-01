@@ -1,21 +1,12 @@
-
 "use client";
 
 import Image from "next/image";
 import { useRef } from "react";
-import {
-    motion,
-    useReducedMotion,
-    useScroll,
-    useMotionValue,
-    useMotionValueEvent,
-    animate,
-} from "motion/react";
-
+import { motion, useScroll, useTransform } from "motion/react";
+import ActionLink from "@/components/motion/ActionLink";
+import MaskText from "@/components/motion/MaskText";
+import { ease } from "@/components/motion/tokens";
 import type { PortfolioOwner } from "@/features/portfolioTypes";
-
-const container =
-    "mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12";
 
 function Icon({
     name,
@@ -76,227 +67,85 @@ export default function Hero({
 }: {
     ownerInfo: PortfolioOwner | null;
 }) {
-    const reduceMotion = useReducedMotion();
+    const ref = useRef<HTMLDivElement>(null);
+    const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
 
-    const lastScrollY = useRef(0);
-    const { scrollY } = useScroll();
+    // The title recedes as you leave, while the planet/helix travels onward.
+    const y = useTransform(scrollYProgress, [0, 1], [0, 160]);
+    const scale = useTransform(scrollYProgress, [0, 1], [1, 0.9]);
+    const opacity = useTransform(scrollYProgress, [0.1, 0.75], [1, 0]);
 
-    const scale = useMotionValue(1);
-    const opacity = useMotionValue(1);
-    const y = useMotionValue(0);
-
-    const reveal = (delay: number) =>
-        reduceMotion
-            ? {
-                  initial: false as const,
-                  animate: { opacity: 1, y: 0 },
-              }
-            : {
-                  initial: { opacity: 0, y: 18 },
-                  animate: { opacity: 1, y: 0 },
-                  transition: {
-                      duration: 1.05,
-                      delay,
-                      ease: [0.22, 1, 0.36, 1] as const,
-                  },
-              };
-
-    useMotionValueEvent(scrollY, "change", (latest) => {
-        if (reduceMotion) return;
-
-        const scrollingDown = latest > lastScrollY.current;
-        lastScrollY.current = latest;
-
-        if (latest < 10) {
-            animate(scale, 1, { duration: 0.3 });
-            animate(opacity, 1, { duration: 0.3 });
-            animate(y, 0, { duration: 0.3 });
-            return;
-        }
-
-        if (scrollingDown) {
-            animate(scale, 0.7, {
-                duration: 1.2,
-                ease: "easeOut",
-            });
-
-            animate(opacity, 0, {
-                duration: 1.2,
-                ease: "easeOut",
-            });
-
-            animate(y, -70, {
-                duration: 1.2,
-                ease: "easeOut",
-            });
-        } else {
-            animate(scale, 1, {
-                duration: 0.3,
-                ease: "easeOut",
-            });
-
-            animate(opacity, 1, {
-                duration: 0.3,
-                ease: "easeOut",
-            });
-
-            animate(y, 0, {
-                duration: 0.3,
-                ease: "easeOut",
-            });
-        }
+    const settle = (delay: number) => ({
+        initial: { opacity: 0, y: 24 },
+        animate: { opacity: 1, y: 0 },
+        transition: { duration: 1.2, delay, ease },
     });
 
     return (
-        <section className="relative isolate min-h-[80svh] w-full max-w-full overflow-x-clip">
-
-            {/* Hero information */}
-            <motion.div
-                style={{
-                    scale,
-                    opacity,
-                    y,
-                    transformOrigin: "center center",
-                }}
-                className={`${container} relative z-10 flex max-w-[1200px] flex-col items-center text-center`}
-            >
-                <div className="relative z-[2] flex w-full max-w-[1200px] flex-col items-center text-center">
-
-                    {/* App icon */}
-                    <motion.div
-                        initial={reduceMotion ? false : { rotate: 0 }}
-                        animate={{ rotate: 360 }}
-                        transition={
-                            reduceMotion
-                                ? { duration: 0 }
-                                : {
-                                      duration: 1.3,
-                                      ease: [0.22, 1, 0.36, 1],
-                                  }
-                        }
-                        className="relative mb-5 h-[64px] w-[64px] shrink-0 overflow-hidden rounded-full border border-cyan-300/40 shadow-[0_0_22px_rgba(53,175,250,.3)] sm:h-[76px] sm:w-[76px]"
+        <div ref={ref} className="mx-auto flex min-h-svh w-full max-w-[1440px] flex-col justify-end pb-10 pt-[38svh] md:justify-center md:pb-24 md:pt-32">
+            <motion.div style={{ y, scale, opacity }} className="origin-left">
+                {/* Greeting */}
+                <motion.p {...settle(0.35)} className="mb-5 flex items-center gap-3.5 text-lg text-foreground-secondary sm:mb-7 sm:text-xl">
+                    <motion.span
+                        initial={{ scale: 0, rotate: -90 }}
+                        animate={{ scale: 1, rotate: 0 }}
+                        transition={{ type: "spring", stiffness: 160, damping: 15, delay: 0.4 }}
+                        className="relative block h-11 w-11 overflow-hidden rounded-full border border-border-strong sm:h-13 sm:w-13"
                     >
-                        <Image
-                            src="/icon.png"
-                            alt="San Station app icon"
-                            fill
-                            priority
-                            sizes="76px"
-                            className="rounded-full object-cover"
-                        />
-                    </motion.div>
+                        <Image src="/icon.png" alt="San Station app icon" fill priority sizes="52px" className="object-cover" />
+                    </motion.span>
+                    Hello, I&apos;m
+                </motion.p>
 
-                    {/* Greeting */}
-                    <motion.p
-                        {...reveal(0.12)}
-                        className="mb-5 flex items-center justify-center gap-[18px] text-[17px] tracking-[.14em] text-foreground-secondary sm:text-[22px]"
-                    >
-                        <span className="font-mono text-[27px] leading-none text-[#183b58] dark:text-[#dff2ff]">
-                            ⌜
-                        </span>
+                {/* Name */}
+                <h1 id="hero-name" className="max-w-[6.5ch] font-display text-[clamp(3.5rem,10.2vw,10rem)] font-semibold leading-[0.92] tracking-[-0.055em] text-foreground">
+                    <MaskText immediate by="char" delay={0.5} text={ownerInfo?.full_name || "Welcome"} />
+                </h1>
 
-                        Hello, I&apos;m
+                {/* Profession: a drawn rule that hands over to the title */}
+                <p className="mt-7 flex items-center gap-4 font-display text-xl font-medium tracking-[-0.02em] text-foreground-accent sm:mt-9 sm:gap-5 sm:text-[1.75rem]">
+                    <motion.span
+                        aria-hidden="true"
+                        initial={{ scaleX: 0 }}
+                        animate={{ scaleX: 1 }}
+                        transition={{ duration: 1.3, delay: 1.05, ease }}
+                        className="h-px w-10 origin-left bg-current sm:w-20"
+                    />
+                    <MaskText immediate delay={1.25} text={ownerInfo?.position || "Developer"} />
+                </p>
 
-                        <span className="font-mono text-[27px] leading-none text-[#183b58] dark:text-[#dff2ff]">
-                            ⌟
-                        </span>
-                    </motion.p>
+                {/* Description */}
+                <motion.p {...settle(1.4)} className="mt-4 max-w-[46ch] text-base leading-relaxed text-foreground-secondary sm:mt-5 sm:text-lg">
+                    I build scalable, real-time and user-focused web &amp; mobile applications with modern technologies.
+                </motion.p>
 
-                    {/* Name and orbital ring */}
-                    <div className="relative mx-auto mb-2 grid h-[112px] w-full max-w-[780px] place-items-center sm:h-[148px]">
+                {/* Action buttons */}
+                <motion.div {...settle(1.55)} className="mt-8 flex flex-col items-start gap-3 sm:mt-10 sm:flex-row sm:gap-4">
+                    <ActionLink href="/#projects">
+                        <span className="transition-transform duration-500 ease-cinematic group-hover/action:-translate-y-0.5 group-hover/action:translate-x-0.5"><Icon name="rocket" /></span>
+                        View Projects
+                        <span className="transition-transform duration-500 ease-cinematic group-hover/action:translate-x-1"><Icon name="arrow" size={18} /></span>
+                    </ActionLink>
 
-                        <motion.h1
-                            {...reveal(0.32)}
-                            id="hero-name"
-                            className="relative z-[2] m-0 max-w-full break-words px-2 font-display text-[clamp(38px,8vw,90px)] font-medium leading-none tracking-[.08em] text-[#183b58] [text-shadow:0_0_12px_rgba(174,221,255,.28),0_0_36px_rgba(69,175,242,.2)] dark:text-[#dff2ff] sm:text-[clamp(52px,6vw,90px)] sm:tracking-[.12em]"
-                        >
-                            {ownerInfo?.full_name || "Welcome"}
-                        </motion.h1>
-
-                        <span
-                            aria-hidden="true"
-                            className="pointer-events-none absolute z-[1] h-[74px] w-[min(88vw,690px)] rotate-[-9deg] rounded-[50%] border border-[#53baff]/90 shadow-[0_0_9px_rgba(48,172,251,.28),inset_0_0_5px_rgba(48,172,251,.1)] sm:h-[105px]"
-                        />
-
-                        <span
-                            aria-hidden="true"
-                            className="pointer-events-none absolute left-[calc(50%+min(28vw,215px))] top-2 z-[3] text-[29px] leading-none text-[#e1f7ff] [text-shadow:0_0_6px_white,0_0_17px_#33baff,0_0_28px_#1688ff] sm:top-0 sm:text-[39px]"
-                        >
-                            ✦
-                        </span>
-                    </div>
-
-                    {/* Profession */}
-                    <motion.p
-                        {...reveal(0.62)}
-                        className="my-3 flex items-center justify-center gap-4 text-[23px] tracking-[.025em] text-[#087ca5] [text-shadow:0_0_15px_rgba(72,191,255,.19)] dark:text-[#79d8ff] sm:my-4 sm:mb-[30px] sm:gap-10 sm:text-[clamp(24px,2.2vw,34px)]"
-                    >
-                        <span
-                            aria-hidden="true"
-                            className="h-[30px] w-px bg-[#183b58] opacity-90 dark:bg-[#dff2ff] sm:h-10"
-                        />
-
-                        {ownerInfo?.position || "Developer"}
-
-                        <span
-                            aria-hidden="true"
-                            className="h-[30px] w-px bg-[#183b58] opacity-90 dark:bg-[#dff2ff] sm:h-10"
-                        />
-                    </motion.p>
-
-                    {/* Description */}
-                    <motion.p
-                        {...reveal(0.86)}
-                        className="mx-auto mb-6 max-w-[760px] text-base leading-[1.55] text-foreground-secondary sm:mb-[34px] sm:text-xl"
-                    >
-                        I build scalable, real-time and user-focused web &amp;
-                        mobile applications
-                        <br className="hidden sm:block" />
-                        with modern technologies.
-                    </motion.p>
-
-                    {/* Action buttons */}
-                    <motion.div
-                        {...reveal(1.08)}
-                        className="flex flex-wrap items-center justify-center gap-3 sm:gap-[34px]"
-                    >
-                        <a
-                            className="group inline-flex min-h-[53px] min-w-[min(270px,calc(100vw-48px))] items-center justify-center gap-[13px] border-2 border-primary bg-[linear-gradient(145deg,rgba(8,22,37,.8),rgba(11,25,41,.5))] px-[18px] py-[13px] text-[15px] font-medium text-foreground no-underline shadow-[0_0_12px_rgba(53,175,250,.48),inset_0_0_13px_rgba(38,145,215,.13)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_0_25px_rgba(53,175,250,.4)] dark:bg-[linear-gradient(145deg,rgba(8,22,37,.8),rgba(11,25,41,.5))] sm:min-h-[58px] sm:min-w-[280px] sm:text-[17px]"
-                            href="/#projects"
-                        >
-                            <Icon name="rocket" />
-                            <span>View Projects</span>
-                            <Icon name="arrow" size={19} />
-                        </a>
-
-                        {ownerInfo?.resume && (
-                            <a
-                                className="inline-flex min-h-[53px] min-w-[min(270px,calc(100vw-48px))] items-center justify-center gap-[13px] border border-primary bg-white/75 px-[18px] py-[13px] text-[15px] font-medium text-foreground no-underline transition duration-300 hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-[0_0_21px_rgba(60,178,249,.24)] dark:bg-[linear-gradient(145deg,rgba(8,22,37,.8),rgba(11,25,41,.5))] sm:min-h-[58px] sm:min-w-[280px] sm:text-[17px]"
-                                href={ownerInfo.resume.file_url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                            >
-                                <Icon name="file" />
-                                <span>Download Resume</span>
-                                <Icon name="download" size={19} />
-                            </a>
-                        )}
-                    </motion.div>
-                </div>
+                    {ownerInfo?.resume && (
+                        <ActionLink variant="outline" href={ownerInfo.resume.file_url} target="_blank" rel="noopener noreferrer">
+                            <Icon name="file" />
+                            Download Resume
+                            <span className="transition-transform duration-500 ease-cinematic group-hover/action:translate-y-0.5"><Icon name="download" size={18} /></span>
+                        </ActionLink>
+                    )}
+                </motion.div>
             </motion.div>
 
-            {/* Decorative orbital surface */}
-            <motion.div
+            <motion.span
                 aria-hidden="true"
-                initial={reduceMotion ? false : { opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{
-                    duration: 1.5,
-                    delay: 0.75,
-                    ease: [0.22, 1, 0.36, 1],
-                }}
-                className="pointer-events-none absolute left-1/2 top-[calc(100%+32px)] z-0 h-[clamp(120px,18svh,270px)] w-[120vw] max-w-none -translate-x-1/2 rounded-t-[50%] border-t-2 border-[#4b9bc5] bg-[radial-gradient(ellipse_at_50%_0%,rgba(94,185,229,.24),rgba(197,224,242,.5)_36%,rgba(226,239,248,.9)_76%)] shadow-[0_-3px_10px_rgba(47,163,250,.35),0_-12px_30px_rgba(14,107,207,.14)] dark:border-[#4bbaff] dark:bg-[radial-gradient(ellipse_at_50%_0%,rgba(18,70,121,.35),rgba(3,14,29,.7)_36%,#030a12_76%)] dark:shadow-[0_-3px_14px_rgba(47,163,250,.74),0_-14px_37px_rgba(14,107,207,.28)]"
-            />
-        </section>
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 1.5, delay: 2.2 }}
+                className="absolute bottom-0 left-1/2 hidden h-16 w-px overflow-hidden bg-border md:block"
+            >
+                <i className="ambient-motion block h-1/2 w-full animate-[cue-fall_2.6s_cubic-bezier(.16,1,.3,1)_infinite] bg-primary" />
+            </motion.span>
+        </div>
     );
 }

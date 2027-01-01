@@ -1,7 +1,10 @@
-﻿'use client';
+'use client';
 
 import { useState, type FormEvent } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
+import { ActionFill, actionClass, useMagnetic } from '@/components/motion/ActionLink';
+import MaskText from '@/components/motion/MaskText';
+import { ease, inView, rise, stagger } from '@/components/motion/tokens';
 import type { PortfolioOwner } from '@/features/portfolioTypes';
 
 type FormFeedback = { kind: 'success' | 'error'; message: string } | null;
@@ -32,7 +35,7 @@ function SocialIcon({ name }: { name: SocialName }) {
 }
 
 export default function Footer({ ownerInfo }: { ownerInfo: PortfolioOwner | null }) {
-  const reduceMotion = useReducedMotion();
+  const magnetic = useMagnetic(0.16);
   const [feedback, setFeedback] = useState<FormFeedback>(null);
   const [sending, setSending] = useState(false);
   const year = new Date().getFullYear();
@@ -87,85 +90,115 @@ export default function Footer({ ownerInfo }: { ownerInfo: PortfolioOwner | null
   }
 
   return (
-    <footer id="contact" aria-labelledby="contact-title" className="relative z-[3] scroll-mt-20 overflow-hidden rounded-t-[48px] border-t border-primary/25 bg-[linear-gradient(145deg,color-mix(in_srgb,var(--surface)_96%,var(--accent)),var(--surface)_35%,color-mix(in_srgb,var(--background)_88%,var(--primary)))] shadow-[0_-18px_70px_rgba(8,25,45,.12)] sm:rounded-t-[72px] lg:rounded-t-[88px]">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_14%_0%,color-mix(in_srgb,var(--accent)_15%,transparent),transparent_40%),radial-gradient(ellipse_at_90%_62%,color-mix(in_srgb,var(--primary)_12%,transparent),transparent_38%)]" />
-      <div className="relative mx-auto max-w-[1440px] px-5 pb-7 pt-12 sm:px-8 sm:pb-9 sm:pt-16 lg:px-12 lg:pt-20">
-        <motion.div
-          initial={reduceMotion ? false : { opacity: 0, y: 18 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-          className="grid gap-9 border-b border-border/70 pb-12 sm:pb-14 lg:grid-cols-[.75fr_1.25fr] lg:gap-16 lg:pb-16"
-        >
-          <div className="flex h-full max-w-xl flex-col justify-between gap-8 lg:gap-10">
-            <p className="mb-3 font-mono text-[10px] tracking-[.24em] text-foreground-accent sm:text-xs">CONTACT</p>
-            <h2 id="contact-title" className="font-display text-5xl font-semibold leading-[.96] tracking-[-.06em] text-foreground sm:text-6xl lg:text-[clamp(4.25rem,6vw,6.5rem)]">Let&apos;s<br className="hidden lg:block" /> Connect<span className="text-accent">.</span></h2>
-            <p className="mt-6 max-w-[38ch] text-base leading-8 text-foreground-secondary sm:mt-8 sm:text-lg sm:leading-9">Have a thoughtful idea, an interesting challenge, or just want to say hello? I&apos;d love to hear from you.</p>
-            <div className="mt-8 flex items-center gap-3 text-sm text-foreground-secondary sm:mt-10">
-              <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-full border border-primary/25 bg-primary/10 text-foreground-accent"><svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M4 6h16v12H4z" /><path d="m4 7 8 6 8-6" /></svg></span>
-              {ownerInfo?.email && <a href={`mailto:${ownerInfo.email}`} className="transition hover:text-foreground">{ownerInfo.email}</a>}
-            </div>
-          </div>
+    <footer id="contact" data-atmosphere="contact" aria-labelledby="contact-title" className="relative scroll-mt-16 overflow-x-clip px-5 pb-28 pt-24 sm:px-8 sm:pb-10 sm:pt-32 lg:px-12">
+      <div className="mx-auto max-w-[1440px]">
+        <div className="grid gap-14 lg:grid-cols-[1fr_1.05fr] lg:gap-20">
+          <motion.div initial="hidden" whileInView="visible" viewport={inView} variants={stagger(0.12)}>
+            <motion.p variants={rise} className="mb-4 text-base text-foreground-accent sm:text-lg">Contact</motion.p>
+            <h2 id="contact-title" className="max-w-[7ch] font-display text-[clamp(3.5rem,9vw,8.5rem)] font-semibold leading-[0.92] tracking-[-0.055em]">
+              <MaskText by="char" text="Let's Connect" />
+            </h2>
+            <motion.p variants={rise} className="mt-8 max-w-[38ch] text-lg leading-relaxed text-foreground-secondary sm:text-xl">Have a thoughtful idea, an interesting challenge, or just want to say hello? I&apos;d love to hear from you.</motion.p>
+            {ownerInfo?.email && <motion.p variants={rise} className="mt-7"><a href={`mailto:${ownerInfo.email}`} className="trace-link text-lg text-foreground-accent sm:text-xl">{ownerInfo.email}</a></motion.p>}
+          </motion.div>
 
-          <form noValidate onSubmit={handleSubmit} className="rounded-[30px] border border-border bg-background/65 p-5 shadow-panel backdrop-blur-sm sm:p-8 lg:p-10">
-            <div className="mb-7 border-b border-border/70 pb-5">
-              <p className="font-mono text-[10px] tracking-[.2em] text-foreground-accent">SEND A NOTE</p>
-              <h3 className="mt-2 font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Tell me what&apos;s on your mind</h3>
-              <p className="mt-2 text-sm leading-6 text-foreground-secondary">Share a few details and I&apos;ll get back to you.</p>
-            </div>
-            <div className="grid gap-5 sm:grid-cols-2 sm:gap-6">
-              <label className="grid gap-2 text-xs font-medium text-foreground-secondary">
+          <motion.form
+            noValidate
+            onSubmit={handleSubmit}
+            initial={{ opacity: 0, y: 90 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 1.3, ease }}
+            className="panel p-6 sm:p-10 lg:p-12"
+          >
+            <h3 className="font-display text-2xl font-semibold tracking-[-0.035em] sm:text-[2rem]">Tell me what&apos;s on your mind</h3>
+            <p className="mt-2.5 text-[0.9375rem] leading-relaxed text-foreground-secondary">Share a few details and I&apos;ll get back to you.</p>
+            <div className="mt-8 grid gap-x-8 gap-y-7 text-sm font-medium text-foreground-secondary sm:grid-cols-2">
+              <label>
                 Name
-                <input name="name" type="text" autoComplete="name" required minLength={2} maxLength={120} placeholder="Your name" className="h-14 w-full rounded-xl border border-border bg-surface/80 px-4 text-sm text-foreground outline-none transition placeholder:text-foreground-subtle focus:border-primary focus:ring-2 focus:ring-primary/20" />
+                <input name="name" type="text" autoComplete="name" required minLength={2} maxLength={120} placeholder="Your name" className="field" />
               </label>
-              <label className="grid gap-2 text-xs font-medium text-foreground-secondary">
+              <label>
                 Email
-                <input name="email" type="email" autoComplete="email" required maxLength={254} placeholder="you@example.com" className="h-14 w-full rounded-xl border border-border bg-surface/80 px-4 text-sm text-foreground outline-none transition placeholder:text-foreground-subtle focus:border-primary focus:ring-2 focus:ring-primary/20" />
+                <input name="email" type="email" autoComplete="email" required maxLength={254} placeholder="you@example.com" className="field" />
               </label>
-              <label className="grid gap-2 text-xs font-medium text-foreground-secondary sm:col-span-2">
+              <label className="sm:col-span-2">
                 Subject
-                <input name="subject" type="text" required minLength={2} maxLength={160} placeholder="What would you like to talk about?" className="h-14 w-full rounded-xl border border-border bg-surface/80 px-4 text-sm text-foreground outline-none transition placeholder:text-foreground-subtle focus:border-primary focus:ring-2 focus:ring-primary/20" />
+                <input name="subject" type="text" required minLength={2} maxLength={160} placeholder="What would you like to talk about?" className="field" />
               </label>
-              <label className="grid gap-2 text-xs font-medium text-foreground-secondary sm:col-span-2">
+              <label className="sm:col-span-2">
                 Message
-                <textarea name="message" required minLength={10} maxLength={10000} rows={7} placeholder="Tell me a little about what you have in mind..." className="w-full resize-y rounded-xl border border-border bg-surface/80 px-4 py-4 text-sm leading-6 text-foreground outline-none transition placeholder:text-foreground-subtle focus:border-primary focus:ring-2 focus:ring-primary/20" />
+                <textarea name="message" required minLength={10} maxLength={10000} rows={5} placeholder="Tell me a little about what you have in mind..." className="field resize-y leading-relaxed" />
               </label>
             </div>
-            <div className="mt-6 flex flex-col items-start gap-3 sm:mt-7 sm:flex-row sm:items-center sm:justify-between">
-              <button type="submit" disabled={sending} className="inline-flex min-h-14 cursor-pointer disabled:cursor-not-allowed items-center gap-3 rounded-xl border border-primary/45 bg-primary px-7 text-sm font-semibold text-foreground-inverted shadow-[0_6px_22px_color-mix(in_srgb,var(--primary)_22%,transparent)] transition duration-300 hover:-translate-y-0.5 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary disabled:cursor-wait disabled:opacity-70">
+            <div className="mt-9 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+              <motion.button {...magnetic} type="submit" disabled={sending} whileTap={{ scale: 0.96 }} className={actionClass('solid')}>
+                <ActionFill variant="solid" />
                 {sending ? 'Sending…' : 'Send Message'}
-              </button>
-              <p className="text-[11px] leading-5 text-foreground-muted">Your message will be sent directly to Arjun.</p>
+                <svg aria-hidden="true" viewBox="0 0 24 24" className={`h-[18px] w-[18px] transition-transform duration-500 ease-cinematic ${sending ? '-translate-y-1 translate-x-1' : 'group-hover/action:-translate-y-0.5 group-hover/action:translate-x-1'}`} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round"><path d="M21 3 10 14M21 3l-6.5 18-4.5-7-7-4.5L21 3Z" /></svg>
+              </motion.button>
+              <p className="text-[0.8125rem] text-foreground-muted">Your message will be sent directly to Arjun.</p>
             </div>
-            {feedback && <p role={feedback.kind === 'error' ? 'alert' : 'status'} aria-live="polite" className={`mt-4 rounded-xl border px-3 py-2.5 text-xs leading-5 ${feedback.kind === 'error' ? 'border-danger/30 bg-danger/10 text-danger' : 'border-primary/25 bg-primary/10 text-foreground-secondary'}`}>{feedback.message}</p>}
-          </form>
-        </motion.div>
+            <AnimatePresence mode="wait">
+              {feedback && (
+                <motion.p
+                  key={feedback.message}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.5, ease }}
+                  role={feedback.kind === 'error' ? 'alert' : 'status'}
+                  className={`mt-6 border-l-2 pl-4 text-sm leading-relaxed ${feedback.kind === 'error' ? 'border-danger text-danger' : 'border-success text-foreground'}`}
+                >
+                  {feedback.message}
+                </motion.p>
+              )}
+            </AnimatePresence>
+          </motion.form>
+        </div>
 
-        <div className="grid gap-10 border-b border-border/70 py-10 sm:py-12 md:grid-cols-[1fr_auto] md:items-start">
+        <div className="mt-24 grid gap-10 border-t border-border pt-10 sm:mt-32 md:grid-cols-[1fr_auto] md:items-start">
           <div>
-            <p className="mb-4 font-mono text-[10px] tracking-[.2em] text-foreground-muted">FIND ME IN ORBIT</p>
-            <div className="flex flex-wrap gap-3" aria-label="Social links">
+            <p className="mb-4 text-sm text-foreground-muted">Find me in orbit</p>
+            <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger(0.08)} className="flex flex-wrap gap-3" aria-label="Social links" role="group">
               {socialLinks.map(({ name, href }) => (
-                <a key={name} href={href} target={name === 'Email' ? undefined : '_blank'} rel={name === 'Email' ? undefined : 'noreferrer'} aria-label={name} title={name} className="grid h-12 w-12 place-items-center rounded-2xl border border-border bg-background/55 text-foreground-secondary transition duration-300 hover:-translate-y-1 hover:border-primary/50 hover:bg-primary/10 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary">
-                  <SocialIcon name={name} />
-                </a>
+                <motion.a
+                  key={name}
+                  variants={rise}
+                  href={href}
+                  target={name === 'Email' ? undefined : '_blank'}
+                  rel={name === 'Email' ? undefined : 'noreferrer'}
+                  aria-label={name}
+                  title={name}
+                  whileTap={{ scale: 0.9 }}
+                  className="group/action relative isolate grid h-12 w-12 place-items-center overflow-hidden rounded-control border border-border-strong bg-panel text-foreground-secondary transition-colors duration-500 hover:text-foreground-inverted"
+                >
+                  <ActionFill variant="outline" />
+                  <span className="transition-transform duration-500 ease-cinematic group-hover/action:-rotate-6 group-hover/action:scale-110"><SocialIcon name={name} /></span>
+                </motion.a>
               ))}
-            </div>
+            </motion.div>
           </div>
-          <nav aria-label="Footer navigation" className="md:min-w-[390px]">
-            <p className="mb-4 font-mono text-[10px] tracking-[.2em] text-foreground-muted">JUMP TO</p>
-            <ul className="grid grid-cols-2 gap-x-8 gap-y-3 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-3">
-              {pageLinks.map(([label, id]) => <li key={id}><a href={`#${id}`} className="group inline-flex items-center gap-2 text-sm text-foreground-secondary transition hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary"><span aria-hidden="true" className="h-px w-0 bg-accent transition-all duration-300 group-hover:w-3" />{label}</a></li>)}
+          <nav aria-label="Footer navigation">
+            <p className="mb-4 text-sm text-foreground-muted">Jump to</p>
+            <ul className="grid list-none grid-cols-2 gap-x-12 gap-y-3 sm:grid-cols-3">
+              {pageLinks.map(([label, id]) => (
+                <li key={id}>
+                  <a href={`#${id}`} className="group inline-flex items-center text-[0.9375rem] text-foreground-secondary transition-colors duration-300 hover:text-foreground">
+                    <span aria-hidden="true" className="h-px w-5 origin-left scale-x-0 bg-primary transition-transform duration-500 ease-cinematic group-hover:scale-x-100" />
+                    <span className="-translate-x-5 transition-transform duration-500 ease-cinematic group-hover:translate-x-2">{label}</span>
+                  </a>
+                </li>
+              ))}
             </ul>
           </nav>
         </div>
 
-        <div className="flex flex-col gap-5 pt-6 text-xs text-foreground-muted sm:flex-row sm:items-center sm:justify-between sm:pt-7">
+        <div className="mt-10 flex flex-col gap-2 border-t border-border pt-6 text-[0.8125rem] text-foreground-muted sm:flex-row sm:justify-between sm:pr-24">
           <p>© {year} Arjun. All rights reserved.</p>
-          <p>Designed &amp; developed with <span className="text-accent" aria-label="care">care</span> and curiosity.</p>
+          <p>Designed &amp; developed with care and curiosity.</p>
         </div>
       </div>
     </footer>
   );
 }
-

@@ -1,9 +1,12 @@
 'use client';
 
 import Image from 'next/image';
-import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useInView, useReducedMotion } from 'motion/react';
-import StarField from '@/components/ui/StarField';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion, useInView } from 'motion/react';
+import { useMediaQuery } from '@/components/motion/useMediaQuery';
+import MaskText from '@/components/motion/MaskText';
+import ScrollWords from '@/components/motion/ScrollWords';
+import { ease, inView, rise, stagger } from '@/components/motion/tokens';
 import type { PortfolioOwner } from '@/features/portfolioTypes';
 
 const bufferDuration = 1250;
@@ -14,10 +17,10 @@ type DetailKind = "education" | "pin" | "home" | "briefcase-business" | "mail" |
 function DetailIcon({ kind }: { kind: DetailKind }) {
   const shared = {
     viewBox: "0 0 32 32",
-    className: "h-7 w-7 shrink-0 text-sky-600 dark:text-sky-300",
+    className: "h-6 w-6 shrink-0 text-primary",
     fill: "none",
     stroke: "currentColor",
-    strokeWidth: 2,
+    strokeWidth: 1.8,
     strokeLinecap: "round" as const,
     strokeLinejoin: "round" as const,
     "aria-hidden": true as const,
@@ -72,48 +75,98 @@ function DetailIcon({ kind }: { kind: DetailKind }) {
     );
 }
 
-function StatIcon({ kind }: { kind: 'education' | 'code' | 'projects' }) {
-  if (kind === 'education') return <svg viewBox="0 0 40 40" className="h-10 w-10 text-sky-600 dark:text-sky-400" fill="currentColor" aria-hidden="true"><path d="m2 13 18-9 18 9-18 9L2 13Zm6 4v10c7 6 17 6 24 0V17l-12 6L8 17Zm26-2v13h3V14l-3 1Z" /></svg>;
-  if (kind === 'code') return <svg viewBox="0 0 40 40" className="h-10 w-10 text-sky-700 dark:text-cyan-300" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m14 10-10 10 10 10M26 10l10 10-10 10M23 6l-6 28" /></svg>;
-  return <svg viewBox="0 0 40 40" className="h-10 w-10 text-sky-700 dark:text-cyan-300" fill="currentColor" aria-hidden="true"><path d="M20 3 36 12v16l-16 9L4 28V12l16-9Zm0 7L10 16v8l10 6 10-6v-8L20 10Z" /><path d="m20 13 9 5-9 5-9-5 9-5Zm-9 8 9 5 9-5v5l-9 5-9-5v-5Z" /></svg>;
-}
-
 const systemReadings = [
-  { label: 'Health Check', value: '100%', width: '100%', icon: '♥' },
-  { label: 'Connection', value: 'Stable', width: '94%', icon: '⌁' },
-  { label: 'Frequency', value: '5.8 GHz', width: '72%', icon: '〰' },
-  { label: 'Temperature', value: '36.4 °C', width: '58%', icon: '♨' },
-  { label: 'System Load', value: '28%', width: '28%', icon: '▦' },
+  { label: 'Health Check', value: '100%', level: 1 },
+  { label: 'Connection', value: 'Stable', level: 0.94 },
+  { label: 'Frequency', value: '5.8 GHz', level: 0.72 },
+  { label: 'Temperature', value: '36.4 °C', level: 0.58 },
+  { label: 'System Load', value: '28%', level: 0.28 },
 ];
 
-function LeftDiagnostics({ compact = false }: { compact?: boolean }) {
-  return (
-    <aside aria-label="Fictional system diagnostics" className={compact ? 'grid grid-cols-2 gap-3' : 'hidden border-r border-cyan-700/25 pr-3 xl:block'}>
-      <h2 className={compact ? 'col-span-2 mb-1 font-mono text-[10px] tracking-[.16em] text-cyan-700 dark:text-cyan-200' : 'mb-3 font-mono text-[10px] font-semibold tracking-[.16em] text-cyan-700 dark:text-cyan-200'}>SYSTEM STATUS</h2>
-      {systemReadings.map((reading) => <div key={reading.label} className={compact ? 'border-t border-cyan-700/15 pt-2 dark:border-cyan-200/15' : 'mb-3 border-b border-cyan-700/15 pb-3 dark:border-cyan-200/15'}>
-        <div className="flex items-center gap-2"><span aria-hidden="true" className="w-6 text-center text-lg text-sky-600 dark:text-cyan-300">{reading.icon}</span><div className="min-w-0"><p className="text-[10px] font-medium leading-4 text-[#284e6a] dark:text-cyan-100">{reading.label}</p><p className="font-mono text-[10px] leading-4 text-[#4d667b] dark:text-sky-200/75">{reading.value}</p></div></div>
-        <div aria-hidden="true" className="ml-8 mt-1 h-1 overflow-hidden bg-sky-900/10 dark:bg-cyan-100/10"><motion.div className="h-full bg-cyan-500 shadow-[0_0_7px_rgba(54,207,255,.75)] dark:bg-cyan-300" initial={{ width: 0 }} whileInView={{ width: reading.width }} viewport={{ once: true }} transition={{ duration: 0.8, ease: 'easeOut' }} /></div>
-      </div>)}
-    </aside>
-  );
-}
+const scanLog = ['Profile loaded', 'Stats synced', 'Info verified', 'Modules online'];
+const signalBars = [12, 18, 23, 28, 34, 40, 28, 21];
 
-function RightDiagnostics({ compact = false }: { compact?: boolean }) {
-  const logs = ['PROFILE LOADED', 'STATS SYNCED', 'INFO VERIFIED', 'MODULES ONLINE'];
+const diagnosticsTitle = 'mb-3 font-mono text-xs text-foreground-accent';
+
+function SystemStatus() {
   return (
-    <aside aria-label="Fictional scan log and signal strength" className={compact ? 'grid grid-cols-2 gap-x-4 gap-y-2' : 'hidden border-l border-cyan-700/25 pl-3 xl:block'}>
-      <h2 className={compact ? 'col-span-2 mb-1 font-mono text-[10px] tracking-[.16em] text-cyan-700 dark:text-cyan-200' : 'mb-3 font-mono text-[10px] font-semibold tracking-[.16em] text-cyan-700 dark:text-cyan-200'}>SCAN.LOG</h2>
-      {logs.map((log, index) => <div key={log} className="flex items-center justify-between gap-1 border-b border-cyan-700/15 py-2 text-[9px] text-[#31566e] dark:border-cyan-200/15 dark:text-cyan-100"><span>{log}</span><motion.span aria-hidden="true" className="text-sky-600 dark:text-cyan-300" initial={{ opacity: 0, scale: 0.5 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ delay: index * 0.1, duration: 0.3 }}>✓</motion.span></div>)}
-      <div className={compact ? 'col-span-2 mt-2 flex items-end justify-between gap-4 border-t border-cyan-700/15 pt-3 dark:border-cyan-200/15' : 'mt-4 border-t border-cyan-700/15 pt-3 dark:border-cyan-200/15'}>
-        <div aria-hidden="true" className="mb-2 flex h-10 items-end gap-1">{[12, 18, 23, 28, 34, 40, 28, 21].map((height, index) => <motion.i key={height + index} className="w-1.5 bg-cyan-600 shadow-[0_0_6px_rgba(54,207,255,.6)] dark:bg-cyan-300" initial={{ height: 2 }} whileInView={{ height }} viewport={{ once: true }} transition={{ delay: index * 0.06, duration: 0.35 }} />)}</div>
-        <p className="font-mono text-[9px] text-[#31566e] dark:text-cyan-100">SIGNAL <span className="font-semibold text-sky-700 dark:text-cyan-300">98%</span></p>
+    <aside aria-label="Fictional system diagnostics">
+      <h3 className={diagnosticsTitle}>System status</h3>
+      <div className="grid grid-cols-2 gap-x-5 gap-y-3.5 2xl:grid-cols-1">
+        {systemReadings.map((reading, index) => (
+          <div key={reading.label}>
+            <div className="flex items-baseline justify-between gap-2 text-xs">
+              <span className="text-foreground-secondary">{reading.label}</span>
+              <span className="font-mono text-foreground-muted">{reading.value}</span>
+            </div>
+            <div aria-hidden="true" className="mt-2 h-px bg-border-strong">
+              <motion.div className="h-[3px] -translate-y-px origin-left bg-primary" initial={{ scaleX: 0 }} whileInView={{ scaleX: reading.level }} viewport={{ once: true }} transition={{ duration: 1.4, delay: 0.3 + index * 0.1, ease }} />
+            </div>
+          </div>
+        ))}
       </div>
     </aside>
   );
 }
 
+function ScanLog() {
+  return (
+    <aside aria-label="Fictional scan log and signal strength">
+      <h3 className={diagnosticsTitle}>Scan log</h3>
+      <motion.ul initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger(0.14, 0.4)} className="list-none space-y-2.5 text-xs text-foreground-secondary">
+        {scanLog.map((log) => (
+          <motion.li key={log} variants={rise} className="flex items-center justify-between gap-2">
+            {log}
+            <svg aria-hidden="true" viewBox="0 0 12 12" className="h-3 w-3 text-primary" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="m2 6.5 2.6 2.5L10 3.5" /></svg>
+          </motion.li>
+        ))}
+      </motion.ul>
+      <div className="mt-5 flex items-end justify-between gap-3">
+        <div aria-hidden="true" className="flex h-10 items-end gap-1">
+          {signalBars.map((height, index) => (
+            <motion.i key={index} className="w-1 origin-bottom bg-primary" style={{ height }} initial={{ scaleY: 0 }} whileInView={{ scaleY: 1 }} viewport={{ once: true }} transition={{ delay: 0.5 + index * 0.06, duration: 0.9, ease }} />
+          ))}
+        </div>
+        <p className="font-mono text-xs text-foreground-muted">Signal 98%</p>
+      </div>
+    </aside>
+  );
+}
+
+/** Owns its own ticking progress so the rest of the section doesn't re-render. */
+function BufferingOverlay({ running, reduceMotion }: { running: boolean; reduceMotion: boolean }) {
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    if (!running) return;
+    const startedAt = performance.now();
+    const interval = window.setInterval(() => {
+      const next = Math.min(100, Math.round(((performance.now() - startedAt) / bufferDuration) * 100));
+      setProgress(next);
+      if (next === 100) window.clearInterval(interval);
+    }, 50);
+    return () => window.clearInterval(interval);
+  }, [running]);
+
+  return (
+    <div role="status" aria-live="polite" className="absolute inset-0 z-10 grid place-items-center overflow-hidden rounded-panel bg-[#05060f]/70 px-4 text-center text-white">
+                    <motion.div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-transparent via-cyan-200/30 to-transparent" animate={reduceMotion ? undefined : { y: ['-120%', '1000%'] }} transition={{ duration: 1.05, ease: 'linear', repeat: Infinity }} />
+                    <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-35 [background-image:linear-gradient(rgba(142,224,255,.18)_1px,transparent_1px)] [background-size:100%_5px]" />
+                    <span aria-hidden="true" className="absolute left-[18%] top-[35%] h-1 w-1 motion-safe:animate-pulse rounded-full bg-cyan-100 shadow-[0_0_8px_3px_rgba(98,220,255,.8)]" />
+                    <span aria-hidden="true" className="absolute right-[20%] top-[62%] h-1 w-1 motion-safe:animate-pulse rounded-full bg-sky-100 shadow-[0_0_8px_3px_rgba(77,170,255,.8)]" />
+                    <div className="relative z-[1] flex w-full max-w-[210px] flex-col items-center">
+                      <svg viewBox="0 0 72 72" className="mb-3 h-[68px] w-[68px] -rotate-90" aria-hidden="true"><circle cx="36" cy="36" r="30" fill="rgba(4,18,36,.65)" stroke="rgba(162,226,255,.18)" strokeWidth="2"/><circle cx="36" cy="36" r="30" fill="none" stroke="var(--primary)" strokeWidth="2.5" strokeLinecap="round" strokeDasharray={Math.PI * 60} strokeDashoffset={Math.PI * 60 * (1 - progress / 100)} className="transition-[stroke-dashoffset] duration-75" /></svg>
+                      <span className="absolute top-[21px] font-mono text-lg font-semibold tabular-nums text-white">{progress}%</span>
+                      <span className="font-mono text-[11px] text-white/90">Buffering image…</span>
+                      <div className="mt-2.5 h-1 w-full overflow-hidden bg-white/15"><div className="h-full bg-gradient-to-r from-primary to-accent transition-[width] duration-75" style={{ width: `${progress}%` }} /></div>
+                      <span className="mt-2 font-mono text-[11px] text-white/70">Retrieving profile frame</span>
+                    </div>
+                  </div>
+  );
+}
+
 export default function AboutPage({ ownerInfo, projectCount, skillCount, standalone = false }: { ownerInfo: PortfolioOwner | null; projectCount: number; skillCount: number; standalone?: boolean }) {
-  const profileImages = ownerInfo?.profile_images ?? [];
+  const profileImages = useMemo(() => ownerInfo?.profile_images ?? [], [ownerInfo]);
   const details = ownerInfo ? [
     { title: ownerInfo.university.name, subtitle: `CGPA ${ownerInfo.university.cgpa} · ${new Date(ownerInfo.university.timeline.startDate).getFullYear()} - ${ownerInfo.university.timeline.isCurrent ? 'Present' : ownerInfo.university.timeline.endDate ? new Date(ownerInfo.university.timeline.endDate).getFullYear() : 'Completed'}`, icon: 'education' as const },
     { title: ownerInfo.location, subtitle: 'Location', icon: 'pin' as const },
@@ -125,7 +178,6 @@ export default function AboutPage({ ownerInfo, projectCount, skillCount, standal
   const [hovered, setHovered] = useState(false);
   const [imageIndex, setImageIndex] = useState(0);
   const [pendingImageIndex, setPendingImageIndex] = useState<number | null>(profileImages.length ? 0 : null);
-  const [bufferProgress, setBufferProgress] = useState(0);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [audioReady, setAudioReady] = useState(false);
   const [monitorReady, setMonitorReady] = useState(false);
@@ -134,7 +186,7 @@ export default function AboutPage({ ownerInfo, projectCount, skillCount, standal
   const bufferAudio = useRef<{ carrier: OscillatorNode; modulator: OscillatorNode; gain: GainNode } | null>(null);
   const monitorOpened = useRef(false);
   const openingSoundPlayed = useRef(false);
-  const reduceMotion = Boolean(useReducedMotion());
+  const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const AboutHeading = standalone ? 'h1' : 'h2';
   const monitorInView = useInView(monitorRef, { once: false, margin: '100px 0px' });
   const portraitFlipped = flipped || hovered;
@@ -214,14 +266,12 @@ export default function AboutPage({ ownerInfo, projectCount, skillCount, standal
   function requestImage(direction: -1 | 1) {
     if (profileImages.length < 2) return;
     const fromIndex = pendingImageIndex ?? imageIndex;
-    setBufferProgress(0);
     setPendingImageIndex((fromIndex + direction + profileImages.length) % profileImages.length);
   }
 
   useEffect(() => {
     if (!monitorReady || !monitorInView || buffering || profileImages.length < 2) return;
     const timeout = window.setTimeout(() => {
-      setBufferProgress(0);
       setPendingImageIndex((imageIndex + 1) % profileImages.length);
     }, autoAdvanceDelay);
     return () => window.clearTimeout(timeout);
@@ -229,17 +279,11 @@ export default function AboutPage({ ownerInfo, projectCount, skillCount, standal
 
   useEffect(() => {
     if (pendingImageIndex === null || !monitorReady || !monitorInView) return;
-    const startedAt = performance.now();
-    const interval = window.setInterval(() => {
-      const progress = Math.min(100, Math.round(((performance.now() - startedAt) / bufferDuration) * 100));
-      setBufferProgress(progress);
-      if (progress === 100) {
-        window.clearInterval(interval);
-        setImageIndex(pendingImageIndex);
-        setPendingImageIndex(null);
-      }
-    }, 32);
-    return () => window.clearInterval(interval);
+    const timeout = window.setTimeout(() => {
+      setImageIndex(pendingImageIndex);
+      setPendingImageIndex(null);
+    }, bufferDuration);
+    return () => window.clearTimeout(timeout);
   }, [monitorInView, monitorReady, pendingImageIndex]);
 
   useEffect(() => {
@@ -271,167 +315,153 @@ export default function AboutPage({ ownerInfo, projectCount, skillCount, standal
     stopBufferSound();
     if (audioContext.current && audioContext.current.state !== 'closed') void audioContext.current.close();
   }, []);
-  const reveal = (delay = 0) => ({
-    initial: reduceMotion ? false : { opacity: 0, y: 22 },
-    whileInView: { opacity: 1, y: 0 },
-    viewport: { once: true, amount: 0.16 },
-    transition: { duration: reduceMotion ? 0 : 0.8, delay: reduceMotion ? 0 : delay, ease: [0.22, 1, 0.36, 1] as const },
-  });
 
   const monitorEnter = {
-    initial: reduceMotion ? false : { opacity: 0, y: 56, scale: 0.975 },
+    initial: { opacity: 0, y: 90, scale: 0.965 },
     whileInView: { opacity: 1, y: 0, scale: 1 },
     viewport: { once: true, amount: 0.12 },
-    transition: { duration: reduceMotion ? 0 : 1.85, ease: [0.22, 1, 0.36, 1] as const },
+    transition: { duration: 1.4, ease },
   };
+  const socials = ownerInfo ? [
+    ['GitHub', ownerInfo.github_link],
+    ['LinkedIn', ownerInfo.linkedin_link],
+    ['LeetCode', ownerInfo.leetcode_url],
+    ['Email', `mailto:${ownerInfo.email}`],
+  ].filter(([, href]) => href) : [];
 
   return (
-    <section id="about" aria-label={`About ${ownerInfo?.full_name ?? 'the portfolio owner'}`} className="relative isolate min-h-screen overflow-hidden bg-[#edf4fb] pb-8 pt-[108px] text-[#172b43] dark:bg-[#020914] dark:text-[#eaf4ff] sm:pt-[120px]">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_17%_22%,rgba(63,104,255,.1),transparent_34%),radial-gradient(ellipse_at_84%_16%,rgba(54,170,255,.1),transparent_32%),radial-gradient(ellipse_at_50%_82%,rgba(23,107,196,.08),transparent_45%)] dark:bg-[radial-gradient(ellipse_at_17%_22%,rgba(63,104,255,.16),transparent_34%),radial-gradient(ellipse_at_84%_16%,rgba(54,170,255,.14),transparent_32%),radial-gradient(ellipse_at_50%_82%,rgba(23,107,196,.12),transparent_45%)]" />
-      {monitorInView && <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 opacity-25 dark:opacity-70 [&_canvas]:pointer-events-none"><StarField /></div>}
-
-      <div className="relative z-[1] mx-auto w-full max-w-[1840px] px-3 sm:px-5 lg:px-[3vw]">
-        <motion.section
-          {...monitorEnter}
-          ref={monitorRef}
-          onAnimationComplete={handleMonitorOpen}
-          aria-label="San Station holographic personal profile terminal"
-          className="relative overflow-hidden rounded-[17px] border border-sky-500/70 bg-[#f4faff]/85 p-2 shadow-[0_0_22px_rgba(23,148,235,.22),inset_0_0_38px_rgba(48,164,235,.08)] dark:border-cyan-300/75 dark:bg-[#04172a]/90 dark:shadow-[0_0_30px_rgba(20,166,255,.42),inset_0_0_50px_rgba(31,167,255,.1)] sm:rounded-[22px] sm:p-3 lg:p-4"
-        >
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-30 [background-image:linear-gradient(rgba(23,115,174,.14)_1px,transparent_1px),linear-gradient(90deg,rgba(23,115,174,.12)_1px,transparent_1px)] [background-size:36px_36px] dark:opacity-35" />
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-cyan-400/10 to-transparent dark:from-cyan-300/10" />
-
-          <header className="relative z-[1] mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-sky-700/20 px-2 pb-3 dark:border-cyan-200/20 sm:px-4 sm:pb-4">
-            <div className="flex min-w-0 items-center gap-3 font-mono text-[10px] font-semibold tracking-[.14em] text-sky-800 dark:text-cyan-200 sm:text-xs">
-              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-cyan-500 shadow-[0_0_9px_3px_rgba(54,207,255,.55)] dark:bg-cyan-200" />
-              <span className="truncate">{'//'} USER_PROFILE.EXE</span>
-              <span aria-hidden="true" className="hidden gap-1 sm:flex"><i className="h-2 w-4 skew-x-[-30deg] bg-sky-500"/><i className="h-2 w-4 skew-x-[-30deg] bg-sky-400/65"/><i className="h-2 w-4 skew-x-[-30deg] bg-cyan-300/40"/></span>
+    <section id="about" data-atmosphere="about" aria-label={`About ${ownerInfo?.full_name ?? 'the portfolio owner'}`} className="relative scroll-mt-16 px-3 py-20 sm:px-8 sm:py-28 lg:px-12">
+      <motion.div
+        {...monitorEnter}
+        onAnimationComplete={handleMonitorOpen}
+        className="panel mx-auto w-full max-w-[1440px]"
+      >
+        <section ref={monitorRef} aria-label="San Station holographic personal profile terminal">
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3.5 sm:px-8">
+            <div className="flex min-w-0 items-center gap-3 font-mono text-xs text-foreground-muted">
+              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-accent" />
+              <span className="truncate">user_profile.exe</span>
             </div>
-            <div className="flex items-center gap-3 sm:gap-5">
-              <div className="hidden border-x border-sky-700/20 px-5 py-1 font-mono text-[10px] tracking-[.18em] text-sky-700 dark:border-cyan-200/20 dark:text-cyan-200 sm:block">{'//'} ABOUT_ME</div>
-              <button type="button" onClick={toggleSound} aria-pressed={soundEnabled} aria-label={soundEnabled ? 'Disable interface sounds' : 'Enable interface sounds'} className="inline-flex items-center gap-2 border border-sky-700/30 bg-white/60 px-2.5 py-1.5 font-mono text-[9px] tracking-[.1em] text-[#38536d] transition hover:border-sky-500/70 hover:text-[#17344d] dark:border-cyan-200/30 dark:bg-[#071426]/70 dark:text-cyan-100/80 dark:hover:border-cyan-100 dark:hover:text-white">
-                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10v4h4l5 4V6l-5 4H4Z" />{soundEnabled ? <><path d="M17 9a5 5 0 0 1 0 6M19.5 6.5a9 9 0 0 1 0 11" /></> : <path d="m17 9 5 6m0-6-5 6" />}</svg>
-                SOUND {soundEnabled ? 'ON' : 'OFF'}
-              </button>
-            </div>
+            <button type="button" onClick={toggleSound} aria-pressed={soundEnabled} aria-label={soundEnabled ? 'Disable interface sounds' : 'Enable interface sounds'} className="chip cursor-pointer">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10v4h4l5 4V6l-5 4H4Z" />{soundEnabled ? <><path d="M17 9a5 5 0 0 1 0 6M19.5 6.5a9 9 0 0 1 0 11" /></> : <path d="m17 9 5 6m0-6-5 6" />}</svg>
+              Sound {soundEnabled ? 'on' : 'off'}
+            </button>
           </header>
 
-          <div className="relative z-[1] grid gap-4 xl:grid-cols-[142px_minmax(0,1fr)_142px] xl:gap-4">
-            <LeftDiagnostics />
-
-            <div className="min-w-0">
-              <div className="mb-3 inline-flex items-center gap-2 border border-sky-600/35 bg-sky-100/55 px-3 py-1 font-mono text-[10px] tracking-[.15em] text-sky-800 dark:border-cyan-300/35 dark:bg-cyan-300/[.06] dark:text-cyan-200">{'//'} ABOUT_ME <span aria-hidden="true" className="text-cyan-500">›</span></div>
-
-              <div className="grid items-center gap-5 md:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)] xl:gap-6">
-                <motion.div {...reveal(0.16)} className="relative mx-auto w-full max-w-[480px]">
-                  {!reduceMotion && <motion.div aria-hidden="true" className="pointer-events-none absolute inset-[-2%] rounded-[48%] border border-cyan-500/55 shadow-[0_0_16px_rgba(66,183,255,.24),inset_0_0_18px_rgba(66,183,255,.1)] dark:border-cyan-300/60 dark:shadow-[0_0_18px_rgba(66,183,255,.35),inset_0_0_18px_rgba(66,183,255,.14)]" animate={{ rotate: 360 }} transition={{ duration: 28, repeat: Infinity, ease: 'linear' }} />}
-                  <div aria-hidden="true" className="pointer-events-none absolute inset-[-5%] rounded-[50%] border border-sky-500/25 [transform:rotate(-22deg)] dark:border-cyan-100/25" />
-                  <div onMouseEnter={() => { if (window.matchMedia('(hover: hover)').matches) setHovered(true); }} onMouseLeave={() => { if (window.matchMedia('(hover: hover)').matches) setHovered(false); }} className="relative">
-                    <button type="button" aria-label="Flip profile card to see the San Station logo" aria-pressed={flipped} onClick={() => setFlipped((current) => !current)} className="group relative block aspect-[4/3] w-full cursor-pointer rounded-[25px] bg-gradient-to-br from-[#a9eaff] via-[#3b9ddc] to-[#1d5ba8] p-[3px] text-left shadow-[0_0_24px_rgba(63,159,255,.38)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-cyan-500 dark:shadow-[0_0_28px_rgba(63,159,255,.48)]">
-                      <motion.div animate={{ rotateY: portraitFlipped ? 180 : 0 }} transition={{ duration: reduceMotion ? 0 : 0.82, ease: [0.22, 1, 0.36, 1] }} style={{ transformStyle: 'preserve-3d' }} className="relative h-full w-full rounded-[22px]">
-                        <div className="absolute inset-0 overflow-hidden rounded-[22px] border border-white/55 bg-[#101b3b] [backface-visibility:hidden]">
-                          <div className={`absolute inset-0 transition-[filter,opacity] duration-300 ${buffering ? 'brightness-[.38] saturate-50' : ''}`}>
-                            <AnimatePresence mode="wait">
-                              {profileImages.length > 0 && <motion.div key={profileImages[safeImageIndex].file_url} initial={reduceMotion ? false : { opacity: 0, scale: 1.035, filter: 'brightness(1.5) saturate(1.4)' }} animate={{ opacity: 1, scale: 1, filter: 'brightness(1) saturate(1)' }} exit={{ opacity: 0, filter: 'brightness(.5)' }} transition={{ duration: reduceMotion ? 0 : 0.48, ease: 'easeOut' }} className="absolute inset-0">
-                                <Image src={profileImages[safeImageIndex].file_url} alt={`${ownerInfo?.full_name ?? 'Profile'} portrait ${safeImageIndex + 1}`} fill sizes="(max-width: 1024px) 90vw, 30vw" unoptimized className="object-cover object-center" />
-                              </motion.div>}
-                              {profileImages.length === 0 && <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(ellipse_at_50%_35%,rgba(57,190,255,.25),transparent_60%)] font-mono text-[10px] tracking-[.16em] text-cyan-100/70">NO PROFILE IMAGES</div>}
-                            </AnimatePresence>
-                          </div>
-                          <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,13,35,.02),rgba(6,13,35,.08)_48%,rgba(5,9,24,.68)),radial-gradient(ellipse_at_55%_4%,rgba(57,190,255,.28),transparent_58%)]" />
-                          {monitorInView && monitorReady && !buffering && !reduceMotion && <motion.span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-8 bg-gradient-to-b from-transparent via-cyan-200/15 to-transparent" animate={{ y: ['-120%', '1500%'], opacity: [0, 0.75, 0] }} transition={{ duration: 1.2, delay: 3.5, repeat: Infinity, repeatDelay: 6.5, ease: 'linear' }} />}
-                          <span aria-hidden="true" className="absolute left-3 top-3 h-8 w-8 rounded-tl-lg border-l-2 border-t-2 border-cyan-100 shadow-[-3px_-3px_16px_rgba(72,184,255,.8)]" />
-                          <span aria-hidden="true" className="absolute right-3 top-3 h-8 w-8 rounded-tr-lg border-r-2 border-t-2 border-cyan-100" />
-                          <span className="absolute bottom-5 left-4 font-mono text-[9px] tracking-[.2em] text-white/90">SAN STATION / PROFILE</span>
+          <div className="grid 2xl:grid-cols-[minmax(0,1fr)_230px]">
+            <div className="min-w-0 px-5 py-8 sm:px-8 sm:py-12 lg:px-12">
+              <div className="grid items-center gap-10 md:grid-cols-2 lg:gap-16">
+                <motion.div initial={{ opacity: 0, scale: 0.94 }} whileInView={{ opacity: 1, scale: 1 }} viewport={inView} transition={{ duration: 1.3, delay: 0.15, ease }} className="relative mx-auto w-full max-w-[560px]">
+                <div onMouseEnter={() => { if (window.matchMedia('(hover: hover)').matches) setHovered(true); }} onMouseLeave={() => { if (window.matchMedia('(hover: hover)').matches) setHovered(false); }} className="relative">
+                  <button type="button" aria-label="Flip profile card to see the San Station logo" aria-pressed={flipped} onClick={() => setFlipped((current) => !current)} className="group relative block aspect-[4/3] w-full cursor-pointer rounded-panel text-left">
+                    <motion.div animate={{ rotateY: portraitFlipped ? 180 : 0 }} transition={{ duration: reduceMotion ? 0 : 0.82, ease: [0.22, 1, 0.36, 1] }} style={{ transformStyle: 'preserve-3d' }} className="relative h-full w-full rounded-panel">
+                      <div className="absolute inset-0 overflow-hidden rounded-panel border border-border-strong bg-surface-sunken [backface-visibility:hidden]">
+                        <div className={`absolute inset-0 transition-[filter,opacity] duration-300 ${buffering ? 'brightness-[.38] saturate-50' : ''}`}>
+                          <AnimatePresence mode="wait">
+                            {profileImages.length > 0 && <motion.div key={profileImages[safeImageIndex].file_url} initial={reduceMotion ? false : { opacity: 0, scale: 1.035, filter: 'brightness(1.5) saturate(1.4)' }} animate={{ opacity: 1, scale: 1, filter: 'brightness(1) saturate(1)' }} exit={{ opacity: 0, filter: 'brightness(.5)' }} transition={{ duration: reduceMotion ? 0 : 0.48, ease: 'easeOut' }} className="absolute inset-0">
+                              <Image src={profileImages[safeImageIndex].file_url} alt={`${ownerInfo?.full_name ?? 'Profile'} portrait ${safeImageIndex + 1}`} fill sizes="(max-width: 1024px) 90vw, 30vw" unoptimized className="object-cover object-center" />
+                            </motion.div>}
+                            {profileImages.length === 0 && <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(ellipse_at_50%_35%,rgba(57,190,255,.25),transparent_60%)] font-mono text-xs text-slate-300">No profile images</div>}
+                          </AnimatePresence>
                         </div>
-                        <div className="absolute inset-0 grid place-items-center overflow-hidden rounded-[22px] border border-white/40 bg-[radial-gradient(ellipse_at_50%_20%,rgba(45,104,184,.4),transparent_55%),linear-gradient(145deg,#101b38,#030914_75%)] [backface-visibility:hidden] [transform:rotateY(180deg)]">
-                          <div className="flex flex-col items-center gap-4 text-center">
-                            <svg viewBox="0 0 90 70" className="h-20 w-24 text-[#d8efff] drop-shadow-[0_0_12px_rgba(99,196,255,.85)]" fill="none" aria-hidden="true"><ellipse cx="45" cy="35" rx="40" ry="14" stroke="currentColor" strokeWidth="2" transform="rotate(-24 45 35)"/><ellipse cx="45" cy="35" rx="22" ry="22" stroke="currentColor" strokeWidth="2"/><path d="m11 51 68-31" stroke="currentColor" strokeWidth="2"/><circle cx="45" cy="35" r="4" fill="currentColor"/></svg>
-                            <span className="font-mono text-[10px] tracking-[.3em] text-white">SAN STATION</span>
-                            <span className="h-px w-24 bg-gradient-to-r from-transparent via-cyan-200 to-transparent" />
-                            <span className="text-[9px] tracking-[.1em] text-slate-300">BUILDING BEYOND THE HORIZON</span>
-                          </div>
-                        </div>
-                      </motion.div>
-                    </button>
-                    {monitorReady && profileImages.length > 1 && !portraitFlipped && <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1 rounded-full border border-cyan-100/60 bg-[#03101e]/80 px-1.5 py-1 backdrop-blur-sm">
-                      <button type="button" aria-label="Show previous portrait" onClick={() => requestImage(-1)} className="grid h-7 w-7 place-items-center rounded-full text-lg leading-none text-white transition hover:bg-cyan-100/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-200">‹</button>
-                      <span aria-live="polite" className="min-w-8 text-center font-mono text-[8px] text-white/90">{String(safeImageIndex + 1).padStart(2, '0')}/{String(profileImages.length).padStart(2, '0')}</span>
-                      <button type="button" aria-label="Show next portrait" onClick={() => requestImage(1)} className="grid h-7 w-7 place-items-center rounded-full text-lg leading-none text-white transition hover:bg-cyan-100/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-200">›</button>
-                    </div>}
-                    {buffering && monitorReady && !portraitFlipped && <div role="status" aria-live="polite" className="absolute inset-0 z-10 grid place-items-center overflow-hidden rounded-[22px] bg-[#020713]/68 px-4 text-center text-cyan-100 backdrop-blur-[2px]">
-                      <motion.div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-transparent via-cyan-200/30 to-transparent" animate={reduceMotion ? undefined : { y: ['-120%', '1000%'] }} transition={{ duration: 1.05, ease: 'linear', repeat: Infinity }} />
-                      <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-35 [background-image:linear-gradient(rgba(142,224,255,.18)_1px,transparent_1px)] [background-size:100%_5px]" />
-                      <span aria-hidden="true" className="absolute left-[18%] top-[35%] h-1 w-1 motion-safe:animate-pulse rounded-full bg-cyan-100 shadow-[0_0_8px_3px_rgba(98,220,255,.8)]" />
-                      <span aria-hidden="true" className="absolute right-[20%] top-[62%] h-1 w-1 motion-safe:animate-pulse rounded-full bg-sky-100 shadow-[0_0_8px_3px_rgba(77,170,255,.8)]" />
-                      <div className="relative z-[1] flex w-full max-w-[210px] flex-col items-center">
-                        <svg viewBox="0 0 72 72" className="mb-3 h-[68px] w-[68px] -rotate-90" aria-hidden="true"><circle cx="36" cy="36" r="30" fill="rgba(4,18,36,.65)" stroke="rgba(162,226,255,.18)" strokeWidth="2"/><circle cx="36" cy="36" r="30" fill="none" stroke="#70e1ff" strokeWidth="2.5" strokeLinecap="round" strokeDasharray={Math.PI * 60} strokeDashoffset={Math.PI * 60 * (1 - bufferProgress / 100)} className="transition-[stroke-dashoffset] duration-75 drop-shadow-[0_0_5px_rgba(74,210,255,.9)]" /></svg>
-                        <span className="absolute top-[21px] font-mono text-lg font-semibold tabular-nums text-white">{bufferProgress}%</span>
-                        <span className="font-mono text-[8px] tracking-[.2em] text-cyan-100/85">BUFFERING IMAGE...</span>
-                        <div className="mt-2.5 h-1 w-full overflow-hidden bg-white/15"><div className="h-full bg-gradient-to-r from-sky-400 to-cyan-200 shadow-[0_0_8px_rgba(94,205,255,.85)] transition-[width] duration-75" style={{ width: `${bufferProgress}%` }} /></div>
-                        <span className="mt-2 font-mono text-[8px] tracking-[.12em] text-sky-100/55">RETRIEVING PROFILE FRAME</span>
+                        <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,transparent_55%,rgba(5,9,24,.6))]" />
+                        {monitorInView && monitorReady && !buffering && !reduceMotion && <motion.span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-8 bg-gradient-to-b from-transparent via-cyan-200/15 to-transparent" animate={{ y: ['-120%', '1500%'], opacity: [0, 0.75, 0] }} transition={{ duration: 1.2, delay: 3.5, repeat: Infinity, repeatDelay: 6.5, ease: 'linear' }} />}
+                        <span aria-hidden="true" className="absolute left-3 top-3 h-8 w-8 rounded-tl-lg border-l-2 border-t-2 border-white/80" />
+                        <span aria-hidden="true" className="absolute right-3 top-3 h-8 w-8 rounded-tr-lg border-r-2 border-t-2 border-white/80" />
+                        <span className="absolute bottom-5 left-4 font-mono text-[11px] text-white/90">San Station / Profile</span>
                       </div>
-                    </div>}
-                  </div>
-                  <p className="mt-3 text-center font-mono text-[9px] tracking-[.14em] text-sky-800/70 dark:text-cyan-100/55">{flipped ? 'TAP TO RETURN TO PROFILE' : 'HOVER OR TAP TO FLIP'}</p>
+                      <div className="absolute inset-0 grid place-items-center overflow-hidden rounded-panel border border-border-strong bg-[radial-gradient(ellipse_at_50%_20%,rgba(45,104,184,.4),transparent_55%),linear-gradient(145deg,#101b38,#030914_75%)] [backface-visibility:hidden] [transform:rotateY(180deg)]">
+                        <div className="flex flex-col items-center gap-4 text-center">
+                          <svg viewBox="0 0 90 70" className="h-20 w-24 text-[#d8efff] drop-shadow-[0_0_12px_rgba(99,196,255,.85)]" fill="none" aria-hidden="true"><ellipse cx="45" cy="35" rx="40" ry="14" stroke="currentColor" strokeWidth="2" transform="rotate(-24 45 35)"/><ellipse cx="45" cy="35" rx="22" ry="22" stroke="currentColor" strokeWidth="2"/><path d="m11 51 68-31" stroke="currentColor" strokeWidth="2"/><circle cx="45" cy="35" r="4" fill="currentColor"/></svg>
+                          <span className="font-mono text-sm text-white">San Station</span>
+                          <span className="h-px w-24 bg-gradient-to-r from-transparent via-cyan-200 to-transparent" />
+                          <span className="text-xs text-slate-300">Building beyond the horizon</span>
+                        </div>
+                      </div>
+                    </motion.div>
+                  </button>
+                  {/* Hover flips the card, so pointing at these controls turns it back to the portrait. */}
+                  {monitorReady && profileImages.length > 1 && !flipped && <div onMouseEnter={() => setHovered(false)} onMouseLeave={() => { if (window.matchMedia('(hover: hover)').matches) setHovered(true); }} className="absolute bottom-3 right-3 z-20 flex items-center gap-1 rounded-full border border-white/30 bg-[#070918]/85 px-1.5 py-1">
+                    <button type="button" aria-label="Show previous portrait" onClick={() => requestImage(-1)} className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-lg leading-none text-white transition hover:bg-cyan-100/15 -outline-offset-2">‹</button>
+                    <span aria-live="polite" className="min-w-11 text-center font-mono text-[11px] text-white/90">{String(safeImageIndex + 1).padStart(2, '0')}/{String(profileImages.length).padStart(2, '0')}</span>
+                    <button type="button" aria-label="Show next portrait" onClick={() => requestImage(1)} className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-lg leading-none text-white transition hover:bg-cyan-100/15 -outline-offset-2">›</button>
+                  </div>}
+                  {buffering && monitorReady && !portraitFlipped && <BufferingOverlay key={pendingImageIndex} running={monitorInView} reduceMotion={reduceMotion} />}
+                </div>
+                  <p className="mt-4 text-center text-xs text-foreground-muted">{flipped ? 'Tap to return to profile' : 'Hover or tap to flip'}</p>
                 </motion.div>
 
-                <motion.section {...reveal(0.25)} aria-labelledby="about-profile-title" className="min-w-0 rounded-[15px] border border-sky-500/45 bg-white/70 p-4 shadow-[inset_0_0_25px_rgba(56,165,225,.05)] dark:border-cyan-300/35 dark:bg-[#06182b]/65 sm:p-5 lg:p-6">
-                  <div>
-                      <AboutHeading id="about-profile-title" className="mb-3 font-display text-[clamp(26px,2.7vw,40px)] font-semibold tracking-[-.04em] text-sky-900 dark:text-cyan-100">HELLO, I&apos;M <span className="text-sky-600 dark:text-sky-300">{ownerInfo?.full_name ?? 'the portfolio owner'}</span></AboutHeading>
-                    </div>
-                    <div className="mt-4 grid content-start gap-3 border-t border-sky-600/20 pt-4 dark:border-cyan-200/25 sm:grid-cols-2">
-                      {details.map((item) => <div key={item.title} className="flex items-center gap-3"><DetailIcon kind={item.icon} /><div className="min-w-0"><p className="text-[12px] font-semibold text-[#173d5c] dark:text-cyan-50 sm:text-[13px]">{item.title}</p><p className="mt-0.5 text-[10px] leading-4 text-[#52677f] dark:text-sky-100/70 sm:text-[11px]">{item.subtitle}</p></div></div>)}
-                    </div>
-                    {ownerInfo && <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-sky-600/20 pt-3 text-[11px] dark:border-cyan-200/25">
-                      <a href={ownerInfo.github_link} target="_blank" rel="noreferrer" className="text-sky-700 underline decoration-sky-500/35 underline-offset-4 dark:text-cyan-200">GitHub</a>
-                      <a href={ownerInfo.linkedin_link} target="_blank" rel="noreferrer" className="text-sky-700 underline decoration-sky-500/35 underline-offset-4 dark:text-cyan-200">LinkedIn</a>
-                      <a href={ownerInfo.leetcode_url} target="_blank" rel="noreferrer" className="text-sky-700 underline decoration-sky-500/35 underline-offset-4 dark:text-cyan-200">LeetCode</a>
-                      <a href={`mailto:${ownerInfo.email}`} className="text-sky-700 underline decoration-sky-500/35 underline-offset-4 dark:text-cyan-200">Email</a>
-                    </div>}
-                </motion.section>
+                <section aria-labelledby="about-profile-title" className="min-w-0">
+                  <AboutHeading id="about-profile-title" className="font-display text-[clamp(2rem,3.9vw,3.5rem)] font-semibold leading-[1.04] tracking-[-0.045em]">
+                    <MaskText text={`Hello, I'm ${ownerInfo?.full_name ?? 'the portfolio owner'}`} />
+                  </AboutHeading>
+                  <motion.div initial="hidden" whileInView="visible" viewport={inView} variants={stagger(0.08, 0.25)}>
+                    <ul className="mt-8 grid list-none gap-x-8 gap-y-5 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
+                      {details.map((item) => (
+                        <motion.li key={item.icon} variants={rise} className="flex items-start gap-3.5">
+                          <DetailIcon kind={item.icon} />
+                          <div className="min-w-0">
+                            <p className="break-words text-[0.9375rem] font-medium leading-snug text-foreground">{item.title}</p>
+                            <p className="mt-1 text-[0.8125rem] text-foreground-muted">{item.subtitle}</p>
+                          </div>
+                        </motion.li>
+                      ))}
+                    </ul>
+                    {socials.length > 0 && (
+                      <motion.div variants={rise} className="mt-8 flex flex-wrap gap-x-7 gap-y-3 border-t border-border pt-6 text-[0.9375rem]">
+                        {socials.map(([label, href]) => (
+                          <a key={label} href={href} target={label === 'Email' ? undefined : '_blank'} rel={label === 'Email' ? undefined : 'noreferrer'} className="trace-link text-foreground-accent">{label}</a>
+                        ))}
+                      </motion.div>
+                    )}
+                  </motion.div>
+                </section>
               </div>
 
-              <motion.section {...reveal(0.32)} aria-labelledby="about-expanded-title" className="mt-5 min-w-0 rounded-[15px] border border-sky-500/45 bg-white/70 p-4 shadow-[inset_0_0_25px_rgba(56,165,225,.05)] dark:border-cyan-300/35 dark:bg-[#06182b]/65 sm:p-5 lg:p-6">
-                <AboutHeading id="about-expanded-title" className="mb-3 font-display text-[clamp(26px,2.7vw,40px)] font-semibold tracking-[-.04em] text-sky-900 dark:text-cyan-100">A LITTLE MORE <span className="text-sky-600 dark:text-sky-300">ABOUT ME</span></AboutHeading>
-                <div className="text-[13px] leading-[1.65] text-[#354f67] dark:text-[#c9e2f4] sm:text-sm">
-                  <p className="whitespace-pre-wrap">{ownerInfo?.description || 'Profile information is not available yet.'}</p>
-                </div>
-              </motion.section>
+              <section aria-labelledby="about-expanded-title" className="mt-16 sm:mt-24">
+                <AboutHeading id="about-expanded-title" className="font-display text-[clamp(1.5rem,2.4vw,2.1rem)] font-semibold tracking-[-0.035em]">
+                  <MaskText text="A little more about me" />
+                </AboutHeading>
+                <ScrollWords
+                  text={ownerInfo?.description || 'Profile information is not available yet.'}
+                  className="mt-5 max-w-[56ch] text-[clamp(1.1rem,1.65vw,1.5rem)] leading-[1.6] text-foreground"
+                />
+              </section>
 
-              <div className="mt-4 grid gap-3 2xl:grid-cols-[minmax(0,.95fr)_minmax(0,1.05fr)]">
-                <motion.section {...reveal(0.34)} aria-label="Quick stats" className="grid grid-cols-3 gap-2 sm:gap-3">
+              <div className="mt-14 grid gap-10 border-t border-border pt-10 sm:mt-20 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-20">
+                <dl aria-label="Quick stats" className="flex gap-10 sm:gap-16">
                   {[
-                    { label: 'CGPA', value: ownerInfo?.university.cgpa || '—', icon: 'education' as const },
-                    { label: 'SKILLS', value: String(skillCount), icon: 'code' as const },
-                    { label: 'PROJECTS', value: String(projectCount), icon: 'projects' as const },
-                  ].map((stat) => <div key={stat.label} className="flex min-h-[78px] flex-col items-center justify-center gap-1 rounded-[10px] border border-sky-500/50 bg-white/60 px-1.5 py-2 shadow-[0_0_12px_rgba(45,151,255,.08)] dark:border-cyan-300/50 dark:bg-[#062039]/65 dark:shadow-[0_0_14px_rgba(45,151,255,.13)] sm:min-h-[88px] sm:flex-row sm:gap-2 sm:px-3">
-                    <StatIcon kind={stat.icon} /><div className="text-center sm:text-left"><p className="font-mono text-[8px] tracking-[.12em] text-sky-700 dark:text-cyan-200 sm:text-[9px]">{stat.label}</p><p className="font-display text-xl font-semibold leading-none text-[#173d5c] dark:text-cyan-100 sm:mt-1 sm:text-2xl">{stat.value}</p></div>
-                  </div>)}
-                </motion.section>
+                    ['CGPA', ownerInfo?.university.cgpa || '—'],
+                    ['Skills', String(skillCount)],
+                    ['Projects', String(projectCount)],
+                  ].map(([label, value], index) => (
+                    <div key={label} className="flex flex-col-reverse justify-end">
+                      <dt className="mt-2 text-sm text-foreground-muted">{label}</dt>
+                      <dd className="font-display text-[clamp(2.4rem,4.4vw,3.75rem)] font-semibold leading-none tracking-[-0.05em] text-foreground"><MaskText by="char" text={value} delay={index * 0.12} /></dd>
+                    </div>
+                  ))}
+                </dl>
 
-                <motion.section {...reveal(0.42)} aria-labelledby="interests-title" className="rounded-[10px] border border-sky-500/40 bg-white/55 p-3 dark:border-cyan-300/40 dark:bg-[#061a2e]/60 sm:p-4">
-                  <h2 id="interests-title" className="mb-3 flex items-center gap-2 font-mono text-[10px] font-semibold tracking-[.12em] text-sky-800 dark:text-cyan-200"><span aria-hidden="true" className="text-cyan-600 dark:text-cyan-300">{'//'}</span> INTERESTS</h2>
-                  <ul className="flex list-none flex-wrap gap-2 p-0">
-                    {(ownerInfo?.interests ?? []).map((interest, index) => <li key={`${interest.interest}-${index}`} className="inline-flex items-center gap-1.5 rounded-full border border-sky-600/40 bg-sky-100/55 px-2.5 py-1.5 text-[10px] text-[#244965] dark:border-cyan-200/40 dark:bg-cyan-100/[.04] dark:text-cyan-50 sm:text-[11px]">{interest.image && <img src={interest.image} alt="" className="h-[17px] w-[17px] object-contain" />}{interest.interest}</li>)}
-                  </ul>
-                </motion.section>
+                <section aria-labelledby="interests-title">
+                  <h3 id="interests-title" className="text-sm font-normal text-foreground-muted [font-family:inherit]">Interests</h3>
+                  <motion.ul initial="hidden" whileInView="visible" viewport={inView} variants={stagger(0.05)} className="mt-4 flex list-none flex-wrap gap-2.5">
+                    {(ownerInfo?.interests ?? []).map((interest, index) => (
+                      <motion.li key={`${interest.interest}-${index}`} variants={rise}>
+                        <span className={`chip ${interest.image ? 'py-1.5 pl-1.5' : ''}`}>{interest.image && <span className="logo-plate h-7 w-7"><img src={interest.image} alt="" className="h-[62%] w-[62%] object-contain" /></span>}{interest.interest}</span>
+                      </motion.li>
+                    ))}
+                  </motion.ul>
+                </section>
               </div>
             </div>
 
-            <RightDiagnostics />
+            <div className="grid content-start gap-10 border-t border-border px-5 py-8 sm:grid-cols-2 sm:px-8 lg:px-12 2xl:grid-cols-1 2xl:border-l 2xl:border-t-0 2xl:px-7 2xl:py-12">
+              <SystemStatus />
+              <ScanLog />
+            </div>
           </div>
-
-          <div className="relative z-[1] mt-4 grid grid-cols-1 gap-3 border-t border-sky-700/15 px-2 pt-3 dark:border-cyan-200/15 xl:hidden sm:grid-cols-2 sm:px-4">
-            <LeftDiagnostics compact />
-            <RightDiagnostics compact />
-          </div>
-          <div className="relative z-[1] mt-3 flex items-center justify-between border-t border-sky-700/20 px-2 pt-2 font-mono text-[8px] tracking-[.14em] text-sky-800/80 dark:border-cyan-200/20 dark:text-cyan-200/80 sm:px-4 sm:text-[9px]">
-            <span>ABOUT MODULE // ONLINE</span><span>SECURE LINK <i aria-hidden="true" className="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-cyan-500 shadow-[0_0_7px_2px_rgba(34,211,238,.6)]" /></span>
-          </div>
-        </motion.section>
-
-      </div>
+        </section>
+      </motion.div>
     </section>
   );
 }
