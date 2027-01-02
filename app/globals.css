@@ -60,6 +60,7 @@
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-cta: var(--cta);
+  --color-signal: var(--signal);
 
   /* Status */
   --color-success: var(--success);
@@ -106,6 +107,8 @@
   --accent: #6a5fd0;
   --accent-hover: #5449b8;
   --cta: #0c2136;
+  --signal: #0b84b5;
+  --signal-alt: #6a5fd0;
 
   --success: #14784a;
   --warning: #93590f;
@@ -153,6 +156,8 @@
   --accent: #ffc68a;
   --accent-hover: #ffd7ab;
   --cta: #eef1ff;
+  --signal: #6f9cff;
+  --signal-alt: #a070f0;
 
   --success: #73d6a0;
   --warning: #e9ac59;
@@ -408,6 +413,95 @@
 @keyframes cue-fall {
   0% { transform: translateY(-100%); }
   60%, 100% { transform: translateY(200%); }
+}
+
+/* =====================================
+   ABOUT DASHBOARD
+===================================== */
+
+/* Ornament belonging to one theme; --lab is 0 in space and 1 in the lab. */
+.about-space { opacity: calc(1 - var(--lab)); }
+.about-lab { opacity: var(--lab); }
+
+.about-ink > span {
+  background: linear-gradient(160deg, var(--foreground) 25%, var(--signal) 75%, var(--signal-alt));
+  background-clip: text;
+  color: transparent;
+  padding-right: 0.06em;
+}
+
+.about-bar { background: linear-gradient(90deg, color-mix(in srgb, var(--signal) 55%, transparent), var(--signal)); }
+
+/* Graph paper in the lab, a faint telemetry raster in space. */
+.about-grid {
+  background:
+    linear-gradient(color-mix(in srgb, var(--signal) 9%, transparent) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, color-mix(in srgb, var(--signal) 9%, transparent) 1px, transparent 1px) 0 0 / 28px 28px,
+    radial-gradient(70% 60% at 80% 0%, color-mix(in srgb, var(--signal-alt) 14%, transparent), transparent);
+  mask: linear-gradient(to bottom, #000, transparent 85%);
+}
+
+.about-fade-x { mask: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent); }
+
+/* Skeleton silhouettes of the growth curve and the gauge arc. */
+.about-graph-mask { clip-path: polygon(0 60%, 15% 56%, 27% 47%, 45% 38%, 64% 20%, 73% 13%, 100% 13%, 100% 100%, 0 100%); }
+.about-gauge-mask {
+  mask:
+    radial-gradient(closest-side, transparent 74%, #000 75% 85%, transparent 86%) intersect,
+    conic-gradient(from 225deg, #000 270deg, transparent 0);
+}
+
+@keyframes about-strip { to { transform: translateX(-120px); } }
+@keyframes about-ping { 70%, 100% { transform: scale(2.6); opacity: 0; } }
+@keyframes about-sweep { from { transform: translateX(-10%); } 70%, 100% { transform: translateX(100%); } }
+@keyframes about-beacon { 0%, 100% { opacity: 0.15; } 40% { opacity: 0.7; } }
+
+.about-spin { animation: orbit-spin 90s linear infinite; transform-origin: center; }
+svg .about-spin { transform-box: view-box; }
+.about-strip { animation: about-strip 7s linear infinite; }
+.about-ping { animation: about-ping 2.4s ease-out infinite; }
+.about-sweep { animation: about-sweep 6s ease-in-out infinite; }
+.about-beacon { animation: about-beacon 3.2s ease-in-out infinite; }
+
+/* Portrait hover: a lit edge with a blue-to-violet halo behind it. */
+.portrait-glow { transition: box-shadow 600ms var(--ease-cinematic); }
+@media (hover: hover) {
+  .group\/portrait:hover .portrait-glow {
+    box-shadow:
+      0 0 0 1.5px var(--signal),
+      0 0 26px color-mix(in srgb, var(--signal) 55%, transparent),
+      0 0 80px color-mix(in srgb, var(--signal-alt) 50%, transparent);
+  }
+}
+
+/* Portrait channel change: the picture loses vertical hold, then snow takes over. */
+@keyframes tv-roll {
+  0% { transform: translateY(0) skewX(0); }
+  18% { transform: translateY(5%) skewX(-5deg); }
+  55% { transform: translateY(-100%) skewX(4deg); }
+  55.1% { transform: translateY(100%) skewX(4deg); }
+  100% { transform: translateY(0) skewX(-2deg); }
+}
+@keyframes tv-snow { from { opacity: 0.3; } to { opacity: 0.94; } }
+@keyframes tv-sync { from { transform: translateY(-110%); } to { transform: translateY(460%); } }
+@keyframes tv-caption { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-2px) skewX(-3deg); } 60% { transform: translateX(2px) skewX(2deg); } }
+
+.tv-detune { filter: grayscale(1) contrast(1.35); animation: tv-roll 620ms linear infinite; }
+.tv-snow { image-rendering: pixelated; opacity: 0.94; animation: tv-snow 420ms ease-in; }
+.tv-sync { background: linear-gradient(transparent, rgb(0 0 0 / 0.6) 35% 65%, transparent); animation: tv-sync 1.5s linear infinite; }
+.tv-caption { text-shadow: -1.5px 0 rgb(255 70 70 / 0.55), 1.5px 0 rgb(70 150 255 / 0.55); animation: tv-caption 240ms steps(3) infinite; }
+.tv-glass {
+  background:
+    repeating-linear-gradient(transparent 0 2px, rgb(0 0 0 / 0.28) 2px 4px),
+    radial-gradient(ellipse at 50% 45%, rgb(255 255 255 / 0.08), transparent 45%, rgb(0 0 0 / 0.7));
+  box-shadow: inset 0 0 50px rgb(0 0 0 / 0.7);
+}
+
+/* Nothing loops off screen, and a ring holds still while it is being read. */
+.about-dashboard[data-live="false"] .ambient-motion,
+.about-cluster:hover .about-orbit,
+.about-cluster:focus-visible .about-orbit {
+  animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {

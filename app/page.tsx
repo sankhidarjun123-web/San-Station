@@ -83,5 +83,5 @@ export default async function Home() {
     technology_learned: experience.technology_learned.map(({ images, tech }) => ({ images, tech })),
   }));
 
-  return <LandingPage ownerInfo={ownerInfo} projects={projects} skills={skills} experiences={experiences} />;
+  return <LandingPage ownerInfo={ownerInfo} projects={projects} skills={skills} experiences={experiences} now={new Date().toISOString()} />;
 }

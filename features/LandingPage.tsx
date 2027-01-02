@@ -20,12 +20,15 @@ export default function LandingPage({
   ownerInfo,
   projects,
   skills,
-  experiences
+  experiences,
+  now
 }: {
   ownerInfo: PortfolioOwner | null;
   projects: PortfolioProject[];
   skills: PortfolioSkill[];
   experiences: PortfolioExperience[];
+  /** Request time, so durations render the same on server and client. */
+  now: string;
 }) {
   return (
     <>
@@ -40,7 +43,7 @@ export default function LandingPage({
           <Hero ownerInfo={ownerInfo} />
         </section>
 
-        <About ownerInfo={ownerInfo} projectCount={projects.length} skillCount={skills.length} />
+        <About ownerInfo={ownerInfo} projects={projects} skills={skills} experiences={experiences} now={now} />
         <SkillsSection skills={skills} />
         <ProjectSection projects={projects} />
         <ResumeVault resume={ownerInfo?.resume} />

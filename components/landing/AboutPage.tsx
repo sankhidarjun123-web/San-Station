@@ -2,17 +2,32 @@
 
 import Image from 'next/image';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion, useInView } from 'motion/react';
+import { AnimatePresence, motion, useInView, useScroll, useTransform, type Variants } from 'motion/react';
 import { useMediaQuery } from '@/components/motion/useMediaQuery';
 import MaskText from '@/components/motion/MaskText';
 import ScrollWords from '@/components/motion/ScrollWords';
 import { ease, inView, rise, stagger } from '@/components/motion/tokens';
-import type { PortfolioOwner } from '@/features/portfolioTypes';
+import { deriveMetrics } from '@/components/landing/about/metrics';
+import { Emblem, StatusDot } from '@/components/landing/about/Decor';
+import { layout } from '@/components/landing/about/layout';
+import Diagnostics from '@/components/landing/about/Diagnostics';
+import RemoteIcon from '@/components/landing/about/RemoteIcon';
+import SkillConstellation from '@/components/landing/about/SkillConstellation';
+import StatPanels from '@/components/landing/about/StatPanels';
+import TvStatic from '@/components/landing/about/TvStatic';
+import type { PortfolioExperience, PortfolioOwner, PortfolioProject, PortfolioSkill } from '@/features/portfolioTypes';
 
-const bufferDuration = 1250;
+/** Shortest channel change: long enough for the picture to roll away and the snow to read. */
+const minimumTuning = 1100;
 const autoAdvanceDelay = 6200;
 
-type DetailKind = "education" | "pin" | "home" | "briefcase-business" | "mail" | "phone";
+/** The panel lands first, then its contents follow. */
+const focusEnter: Variants = {
+  hidden: { opacity: 0, y: 46 },
+  visible: { opacity: 1, y: 0, transition: { duration: 1.1, ease, delayChildren: 0.15, staggerChildren: 0.08 } },
+};
+
+type DetailKind = "education" | "pin" | "mail" | "phone";
 
 function DetailIcon({ kind }: { kind: DetailKind }) {
   const shared = {
@@ -43,21 +58,6 @@ function DetailIcon({ kind }: { kind: DetailKind }) {
       </svg>
     );
 
-  if (kind === "home")
-    return (
-      <svg {...shared}>
-        <path d="m3 15 13-11 13 11M7 13v15h18V13M13 28V18h6v10" />
-      </svg>
-    );
-
-  if (kind === "briefcase-business")
-    return (
-      <svg {...shared}>
-        <rect x="4" y="10" width="24" height="17" rx="2" />
-        <path d="M11 10V6h10v4M4 17h24M13 17v3h6v-3" />
-      </svg>
-    );
-
   if (kind === "mail")
     return (
       <svg {...shared}>
@@ -75,112 +75,29 @@ function DetailIcon({ kind }: { kind: DetailKind }) {
     );
 }
 
-const systemReadings = [
-  { label: 'Health Check', value: '100%', level: 1 },
-  { label: 'Connection', value: 'Stable', level: 0.94 },
-  { label: 'Frequency', value: '5.8 GHz', level: 0.72 },
-  { label: 'Temperature', value: '36.4 °C', level: 0.58 },
-  { label: 'System Load', value: '28%', level: 0.28 },
-];
-
-const scanLog = ['Profile loaded', 'Stats synced', 'Info verified', 'Modules online'];
-const signalBars = [12, 18, 23, 28, 34, 40, 28, 21];
-
-const diagnosticsTitle = 'mb-3 font-mono text-xs text-foreground-accent';
-
-function SystemStatus() {
-  return (
-    <aside aria-label="Fictional system diagnostics">
-      <h3 className={diagnosticsTitle}>System status</h3>
-      <div className="grid grid-cols-2 gap-x-5 gap-y-3.5 2xl:grid-cols-1">
-        {systemReadings.map((reading, index) => (
-          <div key={reading.label}>
-            <div className="flex items-baseline justify-between gap-2 text-xs">
-              <span className="text-foreground-secondary">{reading.label}</span>
-              <span className="font-mono text-foreground-muted">{reading.value}</span>
-            </div>
-            <div aria-hidden="true" className="mt-2 h-px bg-border-strong">
-              <motion.div className="h-[3px] -translate-y-px origin-left bg-primary" initial={{ scaleX: 0 }} whileInView={{ scaleX: reading.level }} viewport={{ once: true }} transition={{ duration: 1.4, delay: 0.3 + index * 0.1, ease }} />
-            </div>
-          </div>
-        ))}
-      </div>
-    </aside>
-  );
-}
-
-function ScanLog() {
-  return (
-    <aside aria-label="Fictional scan log and signal strength">
-      <h3 className={diagnosticsTitle}>Scan log</h3>
-      <motion.ul initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger(0.14, 0.4)} className="list-none space-y-2.5 text-xs text-foreground-secondary">
-        {scanLog.map((log) => (
-          <motion.li key={log} variants={rise} className="flex items-center justify-between gap-2">
-            {log}
-            <svg aria-hidden="true" viewBox="0 0 12 12" className="h-3 w-3 text-primary" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="m2 6.5 2.6 2.5L10 3.5" /></svg>
-          </motion.li>
-        ))}
-      </motion.ul>
-      <div className="mt-5 flex items-end justify-between gap-3">
-        <div aria-hidden="true" className="flex h-10 items-end gap-1">
-          {signalBars.map((height, index) => (
-            <motion.i key={index} className="w-1 origin-bottom bg-primary" style={{ height }} initial={{ scaleY: 0 }} whileInView={{ scaleY: 1 }} viewport={{ once: true }} transition={{ delay: 0.5 + index * 0.06, duration: 0.9, ease }} />
-          ))}
-        </div>
-        <p className="font-mono text-xs text-foreground-muted">Signal 98%</p>
-      </div>
-    </aside>
-  );
-}
-
-/** Owns its own ticking progress so the rest of the section doesn't re-render. */
-function BufferingOverlay({ running, reduceMotion }: { running: boolean; reduceMotion: boolean }) {
-  const [progress, setProgress] = useState(0);
-
-  useEffect(() => {
-    if (!running) return;
-    const startedAt = performance.now();
-    const interval = window.setInterval(() => {
-      const next = Math.min(100, Math.round(((performance.now() - startedAt) / bufferDuration) * 100));
-      setProgress(next);
-      if (next === 100) window.clearInterval(interval);
-    }, 50);
-    return () => window.clearInterval(interval);
-  }, [running]);
-
-  return (
-    <div role="status" aria-live="polite" className="absolute inset-0 z-10 grid place-items-center overflow-hidden rounded-panel bg-[#05060f]/70 px-4 text-center text-white">
-                    <motion.div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-transparent via-cyan-200/30 to-transparent" animate={reduceMotion ? undefined : { y: ['-120%', '1000%'] }} transition={{ duration: 1.05, ease: 'linear', repeat: Infinity }} />
-                    <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-35 [background-image:linear-gradient(rgba(142,224,255,.18)_1px,transparent_1px)] [background-size:100%_5px]" />
-                    <span aria-hidden="true" className="absolute left-[18%] top-[35%] h-1 w-1 motion-safe:animate-pulse rounded-full bg-cyan-100 shadow-[0_0_8px_3px_rgba(98,220,255,.8)]" />
-                    <span aria-hidden="true" className="absolute right-[20%] top-[62%] h-1 w-1 motion-safe:animate-pulse rounded-full bg-sky-100 shadow-[0_0_8px_3px_rgba(77,170,255,.8)]" />
-                    <div className="relative z-[1] flex w-full max-w-[210px] flex-col items-center">
-                      <svg viewBox="0 0 72 72" className="mb-3 h-[68px] w-[68px] -rotate-90" aria-hidden="true"><circle cx="36" cy="36" r="30" fill="rgba(4,18,36,.65)" stroke="rgba(162,226,255,.18)" strokeWidth="2"/><circle cx="36" cy="36" r="30" fill="none" stroke="var(--primary)" strokeWidth="2.5" strokeLinecap="round" strokeDasharray={Math.PI * 60} strokeDashoffset={Math.PI * 60 * (1 - progress / 100)} className="transition-[stroke-dashoffset] duration-75" /></svg>
-                      <span className="absolute top-[21px] font-mono text-lg font-semibold tabular-nums text-white">{progress}%</span>
-                      <span className="font-mono text-[11px] text-white/90">Buffering image…</span>
-                      <div className="mt-2.5 h-1 w-full overflow-hidden bg-white/15"><div className="h-full bg-gradient-to-r from-primary to-accent transition-[width] duration-75" style={{ width: `${progress}%` }} /></div>
-                      <span className="mt-2 font-mono text-[11px] text-white/70">Retrieving profile frame</span>
-                    </div>
-                  </div>
-  );
-}
-
-export default function AboutPage({ ownerInfo, projectCount, skillCount, standalone = false }: { ownerInfo: PortfolioOwner | null; projectCount: number; skillCount: number; standalone?: boolean }) {
+export default function AboutPage({ ownerInfo, projects, skills, experiences, now, standalone = false }: { ownerInfo: PortfolioOwner | null; projects: PortfolioProject[]; skills: PortfolioSkill[]; experiences: PortfolioExperience[]; now: string; standalone?: boolean }) {
   const profileImages = useMemo(() => ownerInfo?.profile_images ?? [], [ownerInfo]);
-  const details = ownerInfo ? [
-    { title: ownerInfo.university.name, subtitle: `CGPA ${ownerInfo.university.cgpa} · ${new Date(ownerInfo.university.timeline.startDate).getFullYear()} - ${ownerInfo.university.timeline.isCurrent ? 'Present' : ownerInfo.university.timeline.endDate ? new Date(ownerInfo.university.timeline.endDate).getFullYear() : 'Completed'}`, icon: 'education' as const },
-    { title: ownerInfo.location, subtitle: 'Location', icon: 'pin' as const },
-    { title: ownerInfo.position, subtitle: 'Current position', icon: 'briefcase-business' as const },
-    { title: ownerInfo.email, subtitle: 'Email', icon: 'mail' as const },
-    { title: ownerInfo.contact_no, subtitle: 'Phone', icon: 'phone' as const },
+  const metrics = useMemo(() => deriveMetrics({ owner: ownerInfo, projects, skills, experiences, now }), [ownerInfo, projects, skills, experiences, now]);
+  const contacts = ownerInfo ? [
+    { value: ownerInfo.location, label: 'Location', icon: 'pin' as const },
+    { value: ownerInfo.email, label: 'Email', icon: 'mail' as const, href: `mailto:${ownerInfo.email}` },
+    { value: ownerInfo.contact_no, label: 'Phone', icon: 'phone' as const, href: `tel:${ownerInfo.contact_no}` },
   ] : [];
+  // The opening sentence leads; the rest follows as body copy.
+  const description = ownerInfo?.description.trim() || 'Profile information is not available yet.';
+  const lead = description.match(/^[\s\S]+?[.!?](?=\s)/)?.[0] ?? description;
+  const body = description.slice(lead.length).trim();
+  const currentStack = metrics.currentRoles.flatMap((role) => role.technology_learned).filter((item, index, all) => all.findIndex(({ tech }) => tech === item.tech) === index);
+  const university = ownerInfo?.university;
+  const universityYears = university ? `${new Date(university.timeline.startDate).getUTCFullYear()} – ${university.timeline.isCurrent ? 'Present' : university.timeline.endDate ? new Date(university.timeline.endDate).getUTCFullYear() : 'Completed'}` : '';
   const [flipped, setFlipped] = useState(false);
-  const [hovered, setHovered] = useState(false);
   const [imageIndex, setImageIndex] = useState(0);
-  const [pendingImageIndex, setPendingImageIndex] = useState<number | null>(profileImages.length ? 0 : null);
+  const [pendingImageIndex, setPendingImageIndex] = useState<number | null>(null);
+  const [portraitLoaded, setPortraitLoaded] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [audioReady, setAudioReady] = useState(false);
   const [monitorReady, setMonitorReady] = useState(false);
+  const sectionRef = useRef<HTMLElement>(null);
   const monitorRef = useRef<HTMLElement>(null);
   const audioContext = useRef<AudioContext | null>(null);
   const bufferAudio = useRef<{ carrier: OscillatorNode; modulator: OscillatorNode; gain: GainNode } | null>(null);
@@ -189,7 +106,9 @@ export default function AboutPage({ ownerInfo, projectCount, skillCount, standal
   const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const AboutHeading = standalone ? 'h1' : 'h2';
   const monitorInView = useInView(monitorRef, { once: false, margin: '100px 0px' });
-  const portraitFlipped = flipped || hovered;
+  const sectionInView = useInView(sectionRef, { margin: '-40px 0px' });
+  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start end', 'end start'] });
+  const drift = useTransform(scrollYProgress, [0, 1], [140, -220]);
   const buffering = pendingImageIndex !== null;
   const safeImageIndex = profileImages.length ? imageIndex % profileImages.length : 0;
 
@@ -279,12 +198,18 @@ export default function AboutPage({ ownerInfo, projectCount, skillCount, standal
 
   useEffect(() => {
     if (pendingImageIndex === null || !monitorReady || !monitorInView) return;
-    const timeout = window.setTimeout(() => {
+    let cancelled = false;
+    const image = new window.Image();
+    image.src = profileImages[pendingImageIndex].file_url;
+    const held = new Promise((resolve) => window.setTimeout(resolve, minimumTuning));
+    // A portrait that fails to decode still hands over, so the feed never sticks.
+    void Promise.all([image.decode().catch(() => undefined), held]).then(() => {
+      if (cancelled) return;
       setImageIndex(pendingImageIndex);
       setPendingImageIndex(null);
-    }, bufferDuration);
-    return () => window.clearTimeout(timeout);
-  }, [monitorInView, monitorReady, pendingImageIndex]);
+    });
+    return () => { cancelled = true; };
+  }, [monitorInView, monitorReady, pendingImageIndex, profileImages]);
 
   useEffect(() => {
     const context = audioContext.current;
@@ -330,16 +255,13 @@ export default function AboutPage({ ownerInfo, projectCount, skillCount, standal
   ].filter(([, href]) => href) : [];
 
   return (
-    <section id="about" data-atmosphere="about" aria-label={`About ${ownerInfo?.full_name ?? 'the portfolio owner'}`} className="relative scroll-mt-16 px-3 py-20 sm:px-8 sm:py-28 lg:px-12">
-      <motion.div
-        {...monitorEnter}
-        onAnimationComplete={handleMonitorOpen}
-        className="panel mx-auto w-full max-w-[1440px]"
-      >
-        <section ref={monitorRef} aria-label="San Station holographic personal profile terminal">
-          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3.5 sm:px-8">
+    <section ref={sectionRef} id="about" data-atmosphere="about" data-live={sectionInView} aria-label={`About ${ownerInfo?.full_name ?? 'the portfolio owner'}`} className={`about-dashboard ${layout.section}`}>
+      <div className={layout.grid}>
+        <motion.div {...monitorEnter} onAnimationComplete={handleMonitorOpen} className={`panel ${layout.identity}`}>
+        <section ref={monitorRef} aria-label="Profile">
+          <header className={layout.topBar}>
             <div className="flex min-w-0 items-center gap-3 font-mono text-xs text-foreground-muted">
-              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-accent" />
+              <StatusDot active />
               <span className="truncate">user_profile.exe</span>
             </div>
             <button type="button" onClick={toggleSound} aria-pressed={soundEnabled} aria-label={soundEnabled ? 'Disable interface sounds' : 'Enable interface sounds'} className="chip cursor-pointer">
@@ -347,22 +269,18 @@ export default function AboutPage({ ownerInfo, projectCount, skillCount, standal
               Sound {soundEnabled ? 'on' : 'off'}
             </button>
           </header>
-
-          <div className="grid 2xl:grid-cols-[minmax(0,1fr)_230px]">
-            <div className="min-w-0 px-5 py-8 sm:px-8 sm:py-12 lg:px-12">
-              <div className="grid items-center gap-10 md:grid-cols-2 lg:gap-16">
-                <motion.div initial={{ opacity: 0, scale: 0.94 }} whileInView={{ opacity: 1, scale: 1 }} viewport={inView} transition={{ duration: 1.3, delay: 0.15, ease }} className="relative mx-auto w-full max-w-[560px]">
-                <div onMouseEnter={() => { if (window.matchMedia('(hover: hover)').matches) setHovered(true); }} onMouseLeave={() => { if (window.matchMedia('(hover: hover)').matches) setHovered(false); }} className="relative">
+          <div className={layout.identityBody}>
+                <motion.div initial={{ opacity: 0, scale: 0.94 }} whileInView={{ opacity: 1, scale: 1 }} viewport={inView} transition={{ duration: 1.3, delay: 0.15, ease }} className={layout.portrait}>
+                <div className="group/portrait relative">
                   <button type="button" aria-label="Flip profile card to see the San Station logo" aria-pressed={flipped} onClick={() => setFlipped((current) => !current)} className="group relative block aspect-[4/3] w-full cursor-pointer rounded-panel text-left">
-                    <motion.div animate={{ rotateY: portraitFlipped ? 180 : 0 }} transition={{ duration: reduceMotion ? 0 : 0.82, ease: [0.22, 1, 0.36, 1] }} style={{ transformStyle: 'preserve-3d' }} className="relative h-full w-full rounded-panel">
+                    <motion.div animate={{ rotateY: flipped ? 180 : 0 }} transition={{ duration: reduceMotion ? 0 : 0.82, ease: [0.22, 1, 0.36, 1] }} style={{ transformStyle: 'preserve-3d' }} className="portrait-glow relative h-full w-full rounded-panel">
                       <div className="absolute inset-0 overflow-hidden rounded-panel border border-border-strong bg-surface-sunken [backface-visibility:hidden]">
-                        <div className={`absolute inset-0 transition-[filter,opacity] duration-300 ${buffering ? 'brightness-[.38] saturate-50' : ''}`}>
-                          <AnimatePresence mode="wait">
-                            {profileImages.length > 0 && <motion.div key={profileImages[safeImageIndex].file_url} initial={reduceMotion ? false : { opacity: 0, scale: 1.035, filter: 'brightness(1.5) saturate(1.4)' }} animate={{ opacity: 1, scale: 1, filter: 'brightness(1) saturate(1)' }} exit={{ opacity: 0, filter: 'brightness(.5)' }} transition={{ duration: reduceMotion ? 0 : 0.48, ease: 'easeOut' }} className="absolute inset-0">
-                              <Image src={profileImages[safeImageIndex].file_url} alt={`${ownerInfo?.full_name ?? 'Profile'} portrait ${safeImageIndex + 1}`} fill sizes="(max-width: 1024px) 90vw, 30vw" unoptimized className="object-cover object-center" />
-                            </motion.div>}
-                            {profileImages.length === 0 && <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(ellipse_at_50%_35%,rgba(57,190,255,.25),transparent_60%)] font-mono text-xs text-slate-300">No profile images</div>}
-                          </AnimatePresence>
+                        <div className={`absolute inset-0 ${buffering ? 'ambient-motion tv-detune' : ''}`}>
+                          {profileImages.length > 0 && <motion.div key={profileImages[safeImageIndex].file_url} initial={reduceMotion ? false : { x: '-3%', y: '9%', skewX: -7, filter: 'grayscale(1) contrast(1.9) brightness(1.7)' }} animate={{ x: ['-3%', '2%', '-0.6%', '0%'], y: ['9%', '-4%', '1%', '0%'], skewX: [-7, 4, -1, 0], filter: ['grayscale(1) contrast(1.9) brightness(1.7)', 'grayscale(.8) contrast(1.4) brightness(1.2)', 'grayscale(.3) contrast(1.1) brightness(1.05)', 'grayscale(0) contrast(1) brightness(1)'] }} transition={{ duration: reduceMotion ? 0 : 0.75, ease: 'easeOut' }} className="absolute inset-0">
+                            <Image src={profileImages[safeImageIndex].file_url} alt={`${ownerInfo?.full_name ?? 'Profile'} portrait ${safeImageIndex + 1}`} fill sizes="(max-width: 1024px) 90vw, 30vw" unoptimized onLoad={() => setPortraitLoaded(true)} onError={() => setPortraitLoaded(true)} className="object-cover object-center" />
+                          </motion.div>}
+                          {profileImages.length === 0 && <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(ellipse_at_50%_35%,rgba(57,190,255,.25),transparent_60%)] font-mono text-xs text-slate-300">No profile images</div>}
+                          {profileImages.length > 0 && !portraitLoaded && <div aria-hidden="true" className="skeleton-shimmer absolute inset-0" />}
                         </div>
                         <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,transparent_55%,rgba(5,9,24,.6))]" />
                         {monitorInView && monitorReady && !buffering && !reduceMotion && <motion.span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-8 bg-gradient-to-b from-transparent via-cyan-200/15 to-transparent" animate={{ y: ['-120%', '1500%'], opacity: [0, 0.75, 0] }} transition={{ duration: 1.2, delay: 3.5, repeat: Infinity, repeatDelay: 6.5, ease: 'linear' }} />}
@@ -380,88 +298,107 @@ export default function AboutPage({ ownerInfo, projectCount, skillCount, standal
                       </div>
                     </motion.div>
                   </button>
-                  {/* Hover flips the card, so pointing at these controls turns it back to the portrait. */}
-                  {monitorReady && profileImages.length > 1 && !flipped && <div onMouseEnter={() => setHovered(false)} onMouseLeave={() => { if (window.matchMedia('(hover: hover)').matches) setHovered(true); }} className="absolute bottom-3 right-3 z-20 flex items-center gap-1 rounded-full border border-white/30 bg-[#070918]/85 px-1.5 py-1">
+                  {monitorReady && profileImages.length > 1 && !flipped && <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1 rounded-full border border-white/30 bg-[#070918]/85 px-1.5 py-1">
                     <button type="button" aria-label="Show previous portrait" onClick={() => requestImage(-1)} className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-lg leading-none text-white transition hover:bg-cyan-100/15 -outline-offset-2">‹</button>
                     <span aria-live="polite" className="min-w-11 text-center font-mono text-[11px] text-white/90">{String(safeImageIndex + 1).padStart(2, '0')}/{String(profileImages.length).padStart(2, '0')}</span>
                     <button type="button" aria-label="Show next portrait" onClick={() => requestImage(1)} className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-lg leading-none text-white transition hover:bg-cyan-100/15 -outline-offset-2">›</button>
                   </div>}
-                  {buffering && monitorReady && !portraitFlipped && <BufferingOverlay key={pendingImageIndex} running={monitorInView} reduceMotion={reduceMotion} />}
+                  <AnimatePresence>{buffering && monitorReady && !flipped && <TvStatic key="static" still={reduceMotion} />}</AnimatePresence>
                 </div>
-                  <p className="mt-4 text-center text-xs text-foreground-muted">{flipped ? 'Tap to return to profile' : 'Hover or tap to flip'}</p>
+                  <p className="mt-4 text-center text-xs text-foreground-muted">{flipped ? 'Tap to return to profile' : 'Click or tap to flip'}</p>
                 </motion.div>
 
-                <section aria-labelledby="about-profile-title" className="min-w-0">
-                  <AboutHeading id="about-profile-title" className="font-display text-[clamp(2rem,3.9vw,3.5rem)] font-semibold leading-[1.04] tracking-[-0.045em]">
-                    <MaskText text={`Hello, I'm ${ownerInfo?.full_name ?? 'the portfolio owner'}`} />
-                  </AboutHeading>
-                  <motion.div initial="hidden" whileInView="visible" viewport={inView} variants={stagger(0.08, 0.25)}>
-                    <ul className="mt-8 grid list-none gap-x-8 gap-y-5 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
-                      {details.map((item) => (
-                        <motion.li key={item.icon} variants={rise} className="flex items-start gap-3.5">
-                          <DetailIcon kind={item.icon} />
-                          <div className="min-w-0">
-                            <p className="break-words text-[0.9375rem] font-medium leading-snug text-foreground">{item.title}</p>
-                            <p className="mt-1 text-[0.8125rem] text-foreground-muted">{item.subtitle}</p>
-                          </div>
-                        </motion.li>
-                      ))}
-                    </ul>
-                    {socials.length > 0 && (
-                      <motion.div variants={rise} className="mt-8 flex flex-wrap gap-x-7 gap-y-3 border-t border-border pt-6 text-[0.9375rem]">
-                        {socials.map(([label, href]) => (
-                          <a key={label} href={href} target={label === 'Email' ? undefined : '_blank'} rel={label === 'Email' ? undefined : 'noreferrer'} className="trace-link text-foreground-accent">{label}</a>
-                        ))}
-                      </motion.div>
-                    )}
-                  </motion.div>
-                </section>
-              </div>
 
-              <section aria-labelledby="about-expanded-title" className="mt-16 sm:mt-24">
-                <AboutHeading id="about-expanded-title" className="font-display text-[clamp(1.5rem,2.4vw,2.1rem)] font-semibold tracking-[-0.035em]">
-                  <MaskText text="A little more about me" />
-                </AboutHeading>
-                <ScrollWords
-                  text={ownerInfo?.description || 'Profile information is not available yet.'}
-                  className="mt-5 max-w-[56ch] text-[clamp(1.1rem,1.65vw,1.5rem)] leading-[1.6] text-foreground"
-                />
-              </section>
-
-              <div className="mt-14 grid gap-10 border-t border-border pt-10 sm:mt-20 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-20">
-                <dl aria-label="Quick stats" className="flex gap-10 sm:gap-16">
-                  {[
-                    ['CGPA', ownerInfo?.university.cgpa || '—'],
-                    ['Skills', String(skillCount)],
-                    ['Projects', String(projectCount)],
-                  ].map(([label, value], index) => (
-                    <div key={label} className="flex flex-col-reverse justify-end">
-                      <dt className="mt-2 text-sm text-foreground-muted">{label}</dt>
-                      <dd className="font-display text-[clamp(2.4rem,4.4vw,3.75rem)] font-semibold leading-none tracking-[-0.05em] text-foreground"><MaskText by="char" text={value} delay={index * 0.12} /></dd>
-                    </div>
+            <div className="min-w-0">
+              <AboutHeading className={layout.heading}>
+                <MaskText text={`Hello, I'm ${ownerInfo?.full_name ?? 'the portfolio owner'}`} />
+              </AboutHeading>
+              <motion.div initial="hidden" whileInView="visible" viewport={inView} variants={stagger(0.08, 0.25)}>
+                {ownerInfo && <motion.p variants={rise} className="mt-5 text-lg text-foreground-accent">{ownerInfo.position}</motion.p>}
+                <ul className={layout.contacts}>
+                  {contacts.map((item) => (
+                    <motion.li key={item.label} variants={rise} className={layout.contact}>
+                      <DetailIcon kind={item.icon} />
+                      <div className="min-w-0">
+                        <p className="break-words text-[0.9375rem] font-medium leading-snug text-foreground">{item.href ? <a href={item.href} className="transition-colors hover:text-foreground-accent">{item.value}</a> : item.value}</p>
+                        <p className="mt-1 text-[0.8125rem] text-foreground-muted">{item.label}</p>
+                      </div>
+                    </motion.li>
                   ))}
-                </dl>
-
-                <section aria-labelledby="interests-title">
-                  <h3 id="interests-title" className="text-sm font-normal text-foreground-muted [font-family:inherit]">Interests</h3>
-                  <motion.ul initial="hidden" whileInView="visible" viewport={inView} variants={stagger(0.05)} className="mt-4 flex list-none flex-wrap gap-2.5">
-                    {(ownerInfo?.interests ?? []).map((interest, index) => (
-                      <motion.li key={`${interest.interest}-${index}`} variants={rise}>
-                        <span className={`chip ${interest.image ? 'py-1.5 pl-1.5' : ''}`}>{interest.image && <span className="logo-plate h-7 w-7"><img src={interest.image} alt="" className="h-[62%] w-[62%] object-contain" /></span>}{interest.interest}</span>
-                      </motion.li>
+                </ul>
+                {socials.length > 0 && (
+                  <motion.div variants={rise} className="flex flex-wrap gap-x-7 gap-y-3 border-t border-border pt-6 text-[0.9375rem]">
+                    {socials.map(([label, href]) => (
+                      <a key={label} href={href} target={label === 'Email' ? undefined : '_blank'} rel={label === 'Email' ? undefined : 'noreferrer'} className="trace-link text-foreground-accent">{label}</a>
                     ))}
-                  </motion.ul>
-                </section>
-              </div>
-            </div>
-
-            <div className="grid content-start gap-10 border-t border-border px-5 py-8 sm:grid-cols-2 sm:px-8 lg:px-12 2xl:grid-cols-1 2xl:border-l 2xl:border-t-0 2xl:px-7 2xl:py-12">
-              <SystemStatus />
-              <ScanLog />
+                  </motion.div>
+                )}
+              </motion.div>
             </div>
           </div>
         </section>
-      </motion.div>
+        </motion.div>
+
+        <div className={layout.intro}>
+          <p className={layout.lead}><MaskText each={0.035} text={lead} /></p>
+          {body && <ScrollWords text={body} className={layout.body} />}
+        </div>
+
+          <motion.div initial="hidden" whileInView="visible" viewport={inView} variants={focusEnter} className={`panel overflow-hidden ${layout.focus}`}>
+            <motion.div aria-hidden="true" style={{ y: reduceMotion ? 0 : drift }} className="pointer-events-none absolute -right-52 top-0 h-[420px] w-[420px] opacity-35 sm:-right-28 sm:opacity-60"><Emblem className="inset-0" /></motion.div>
+            <section aria-labelledby="focus-title" className="relative">
+              <h3 id="focus-title" className={layout.title}>Right now</h3>
+              <ul className="list-none">
+                {metrics.currentRoles.map((role) => (
+                  <motion.li key={role._id} variants={rise} className="mt-5 flex items-center gap-4">
+                    <RemoteIcon name={role.company_name} src={role.image.file_url} className="h-12 w-12 shrink-0" />
+                    <div className="min-w-0">
+                      <p className="font-medium text-foreground">{role.position}</p>
+                      <p className="mt-0.5 text-sm text-foreground-muted">{role.company_name}, {role.work_mode} {role.employmentType}</p>
+                    </div>
+                  </motion.li>
+                ))}
+                {university && (
+                  <motion.li variants={rise} className="mt-5 flex items-center gap-4">
+                    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full border border-border-strong bg-surface"><DetailIcon kind="education" /></span>
+                    <div className="min-w-0">
+                      <p className="font-medium text-foreground">{university.name}</p>
+                      <p className="mt-0.5 text-sm text-foreground-muted">CGPA {university.cgpa}, {universityYears}</p>
+                    </div>
+                  </motion.li>
+                )}
+              </ul>
+            </section>
+            {currentStack.length > 0 && (
+              <section aria-labelledby="stack-title" className="relative">
+                <h3 id="stack-title" className={layout.title}>Working with</h3>
+                <ul className="mt-4 flex list-none flex-wrap gap-2.5">
+                  {currentStack.map((item) => (
+                    <motion.li key={item.tech} variants={rise}>
+                      <span className="chip group/chip py-1.5 pl-1.5"><RemoteIcon name={item.tech} src={item.images} className="h-7 w-7 transition-transform duration-500 ease-cinematic group-hover/chip:scale-110" />{item.tech}</span>
+                    </motion.li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {(ownerInfo?.interests.length ?? 0) > 0 && (
+              <section aria-labelledby="interests-title" className="relative">
+                <h3 id="interests-title" className={layout.title}>Interests</h3>
+                <ul className="mt-4 flex list-none flex-wrap gap-2.5">
+                  {ownerInfo?.interests.map((interest, index) => (
+                    <motion.li key={`${interest.interest}-${index}`} variants={rise}>
+                      <span className={`chip group/chip ${interest.image ? 'py-1.5 pl-1.5' : ''}`}>{interest.image && <RemoteIcon name={interest.interest} src={interest.image} className="h-7 w-7 transition-transform duration-500 ease-cinematic group-hover/chip:-rotate-12 group-hover/chip:scale-110" />}{interest.interest}</span>
+                    </motion.li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </motion.div>
+
+        <SkillConstellation groups={metrics.groups} total={metrics.skillCount} />
+        <StatPanels metrics={metrics} leetcodeUrl={ownerInfo?.leetcode_url} />
+        <Diagnostics metrics={metrics} hasResume={Boolean(ownerInfo?.resume)} studying={Boolean(university?.timeline.isCurrent)} />
+      </div>
     </section>
   );
 }
